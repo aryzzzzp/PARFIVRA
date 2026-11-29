@@ -14,6 +14,7 @@ const EMPTY: ProductForm = {
   description: '',
   price: 0,
   image_url: '',
+  product_type: 'perfume',
   category: 'Floral',
   stock: 0,
   is_featured: false,
@@ -51,6 +52,7 @@ export default function AdminProducts() {
     setEditing(p)
     setForm({
       name: p.name ?? '', description: p.description ?? '', price: p.price ?? 0,
+      product_type: p.product_type ?? 'perfume',
       image_url: p.image_url ?? '', category: p.category ?? 'Floral', stock: p.stock ?? 0,
       is_featured: p.is_featured ?? false, accord: p.accord ?? '', size_ml: p.size_ml ?? 50,
     })
@@ -141,7 +143,7 @@ export default function AdminProducts() {
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="font-display text-3xl text-blanc">Produk</h1>
-          <p className="text-sm text-gris-clair mt-1">Kelola katalog parfum Anda</p>
+          <p className="text-sm text-gris-clair mt-1">Kelola parfum Parfivra dan pakaian Clotch</p>
         </div>
         <button onClick={openNew} className="btn-gold flex items-center gap-2">
           <Plus size={14} /> Tambah Produk
@@ -152,19 +154,20 @@ export default function AdminProducts() {
         <table className="w-full">
           <thead>
             <tr className="border-b border-or/10">
-              {['Nama', 'Kategori', 'Accord', 'Stok', 'Harga', 'Featured', 'Aksi'].map((h) => (
+              {['Nama', 'Jenis', 'Kategori', 'Detail', 'Stok', 'Harga', 'Unggulan', 'Aksi'].map((h) => (
                 <th key={h} className="text-left px-6 py-3 text-[10px] tracking-widest uppercase text-gris-clair whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {products.length === 0 ? (
-              <tr><td colSpan={7} className="px-6 py-16 text-center text-gris-clair text-sm">Belum ada produk. Klik &quot;Tambah Produk&quot; untuk mulai.</td></tr>
+              <tr><td colSpan={8} className="px-6 py-16 text-center text-gris-clair text-sm">Belum ada produk. Klik &quot;Tambah Produk&quot; untuk mulai.</td></tr>
             ) : products.map((p) => (
               <tr key={p.id} className="border-b border-or/5 hover:bg-or/5 transition-colors">
                 <td className="px-6 py-4 font-display text-blanc">{p.name}</td>
+                <td className="px-6 py-4 text-xs uppercase tracking-wider text-or">{p.product_type === 'clothing' ? 'Pakaian' : 'Parfum'}</td>
                 <td className="px-6 py-4 text-xs text-gris-clair">{p.category}</td>
-                <td className="px-6 py-4 text-xs text-gris-clair">{p.accord}</td>
+                <td className="px-6 py-4 text-xs text-gris-clair">{p.product_type === 'clothing' ? 'Ukuran pakaian' : p.accord}</td>
                 <td className="px-6 py-4 text-sm text-creme">{p.stock}</td>
                 <td className="px-6 py-4 text-or font-display">{formatPrice(p.price)}</td>
                 <td className="px-6 py-4">
@@ -194,9 +197,23 @@ export default function AdminProducts() {
             </div>
 
             <div className="space-y-4">
+              <div>
+                <label className="text-[10px] tracking-widest uppercase text-gris-clair block mb-1.5">Jenis Produk</label>
+                <select
+                  value={form.product_type}
+                  onChange={(e) => {
+                    const productType = e.target.value as Product['product_type']
+                    setForm({ ...form, product_type: productType, category: productType === 'clothing' ? 'Atasan' : 'Floral' })
+                  }}
+                  className="input-dark"
+                >
+                  <option value="perfume">Parfum — Parfivra</option>
+                  <option value="clothing">Pakaian — Clotch</option>
+                </select>
+              </div>
               {[
                 { label: 'Nama Produk', key: 'name', type: 'text' },
-                { label: 'Accord (mis: Rose · Jasmine)', key: 'accord', type: 'text' },
+                ...(form.product_type === 'perfume' ? [{ label: 'Accord (mis: Rose · Jasmine)', key: 'accord', type: 'text' }] : []),
               ].map((f) => (
                 <div key={f.key}>
                   <label className="text-[10px] tracking-widest uppercase text-gris-clair block mb-1.5">{f.label}</label>
@@ -226,16 +243,22 @@ export default function AdminProducts() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[10px] tracking-widest uppercase text-gris-clair block mb-1.5">Ukuran (ml)</label>
-                  <input type="number" value={form.size_ml} onChange={(e) => setForm({ ...form, size_ml: +e.target.value })} className="input-dark" />
-                </div>
+              <div className={`grid ${form.product_type === 'perfume' ? 'grid-cols-2' : 'grid-cols-1'} gap-4`}>
+                {form.product_type === 'perfume' && (
+                  <div>
+                    <label className="text-[10px] tracking-widest uppercase text-gris-clair block mb-1.5">Ukuran (ml)</label>
+                    <input type="number" value={form.size_ml} onChange={(e) => setForm({ ...form, size_ml: +e.target.value })} className="input-dark" />
+                  </div>
+                )}
                 <div>
                   <label className="text-[10px] tracking-widest uppercase text-gris-clair block mb-1.5">Kategori</label>
                   <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="input-dark">
-                    {['Floral', 'Woody', 'Oriental', 'Fresh', 'Gourmand'].map((c) => <option key={c}>{c}</option>)}
+                    {(form.product_type === 'perfume'
+                      ? ['Floral', 'Woody', 'Oriental', 'Fresh', 'Gourmand']
+                      : ['Atasan', 'Bawahan', 'Outerwear', 'Aksesori']
+                    ).map((c) => <option key={c}>{c}</option>)}
                   </select>
+                  {form.product_type === 'clothing' && <p className="mt-1 text-[10px] text-gris-clair">Cantumkan pilihan ukuran (S, M, L, dan seterusnya) pada deskripsi.</p>}
                 </div>
               </div>
 
@@ -246,7 +269,7 @@ export default function AdminProducts() {
 
               <label className="flex items-center gap-3 cursor-pointer">
                 <input type="checkbox" checked={form.is_featured} onChange={(e) => setForm({ ...form, is_featured: e.target.checked })} className="w-4 h-4 accent-[#C9A84C]" />
-                <span className="text-xs text-gris-clair tracking-widest uppercase">Tampilkan di Beranda (Featured)</span>
+                <span className="text-xs text-gris-clair tracking-widest uppercase">Prioritaskan di katalog</span>
               </label>
             </div>
 

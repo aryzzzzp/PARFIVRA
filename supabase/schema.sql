@@ -46,6 +46,7 @@ create table public.products (
   description text,
   price integer not null,
   image_url text,
+  product_type text not null default 'perfume' check (product_type in ('perfume', 'clothing')),
   category text default 'Floral',
   accord text,
   size_ml integer default 50,
@@ -206,7 +207,6 @@ insert into public.products (name, description, price, category, accord, size_ml
 -- where id = (
 --   select id from auth.users where email = 'email@anda.com'
 -- );
-
 
 
 

@@ -5,6 +5,7 @@ export interface Product {
   price: number
   image_url: string
   img?: string
+  product_type: 'perfume' | 'clothing'
   category: string
   stock: number
   is_featured: boolean

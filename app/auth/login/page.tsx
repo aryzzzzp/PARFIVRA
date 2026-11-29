@@ -18,13 +18,19 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    setLoading(false)
-    if (error) {
-      toast.error('Email atau password salah')
-    } else {
-      toast.success('Selamat datang kembali!')
-      router.push('/')
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) {
+        toast.error('Email atau password salah')
+      } else {
+        toast.success('Selamat datang kembali!')
+        router.push('/')
+      }
+    } catch (error) {
+      console.error('Gagal menghubungi Supabase saat masuk:', error)
+      toast.error('Layanan login sedang tidak tersedia. Coba lagi beberapa saat.')
+    } finally {
+      setLoading(false)
     }
   }
 

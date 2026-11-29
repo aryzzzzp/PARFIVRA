@@ -16,8 +16,8 @@ const cormorant = Cormorant_Garamond({
 })
 
 export const metadata: Metadata = {
-  title: 'Parfivra - Parfum Mewah',
-  description: 'Koleksi parfum eksklusif pilihan maestro parfumeur Prancis.',
+  title: 'Parfivra × Clotch — Wear the Essence',
+  description: 'Parfum khas dan fashion timeless. Temukan identitas Parfivra × Clotch.',
 }
 
 export default function RootLayout({

@@ -81,15 +81,13 @@ export default function AdminContentPage() {
     <section className={`${sectionClass} mb-6`}>
       <div className={sectionHeaderClass}>
         <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#f7f3e9] text-[#8b6a24]"><FileText size={18} /></span>
-        <div><h2 className="text-base font-semibold text-[#303746]">Beranda</h2><p className="mt-1 text-xs text-[#8a92a0]">Teks utama dan koleksi unggulan situs.</p></div>
+        <div><h2 className="text-base font-semibold text-[#303746]">Beranda</h2><p className="mt-1 text-xs text-[#8a92a0]">Teks pembuka halaman utama.</p></div>
       </div>
       <div className="grid gap-5 p-5 md:grid-cols-2 md:p-7">
         <Field label="Label atas" value={home.eyebrow} onChange={(value) => setHomeValue('eyebrow', value)} />
         <Field label="Kata aksen" value={home.accent} onChange={(value) => setHomeValue('accent', value)} />
         <div className="md:col-span-2"><Field label="Judul utama" value={home.title} onChange={(value) => setHomeValue('title', value)} /></div>
         <div className="md:col-span-2"><Field label="Deskripsi" value={home.description} onChange={(value) => setHomeValue('description', value)} multiline /></div>
-        <Field label="Label koleksi" value={home.featuredEyebrow} onChange={(value) => setHomeValue('featuredEyebrow', value)} />
-        <Field label="Judul koleksi" value={home.featuredTitle} onChange={(value) => setHomeValue('featuredTitle', value)} />
       </div>
       <div className="flex justify-end border-t border-[#eef0f3] bg-[#fbfbfc] px-5 py-4 md:px-7">
         <button onClick={() => save('home', home)} disabled={saving !== null} className="inline-flex items-center gap-2 rounded-lg bg-[#8b6a24] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#74571d] disabled:opacity-50">

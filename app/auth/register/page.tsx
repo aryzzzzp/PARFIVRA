@@ -21,17 +21,23 @@ export default function RegisterPage() {
       return
     }
     setLoading(true)
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { full_name: name } },
-    })
-    setLoading(false)
-    if (error) {
-      toast.error(error.message)
-    } else {
-      toast.success('Akun dibuat! Silakan cek email untuk verifikasi.')
-      router.push('/auth/login')
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: name } },
+      })
+      if (error) {
+        toast.error(error.message)
+      } else {
+        toast.success('Akun dibuat! Silakan cek email untuk verifikasi.')
+        router.push('/auth/login')
+      }
+    } catch (error) {
+      console.error('Gagal menghubungi Supabase saat mendaftar:', error)
+      toast.error('Layanan pendaftaran sedang tidak tersedia. Coba lagi beberapa saat.')
+    } finally {
+      setLoading(false)
     }
   }
 

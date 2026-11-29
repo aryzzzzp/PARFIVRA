@@ -4,7 +4,7 @@ import Footer from '@/components/layout/Footer'
 import { defaultAboutContent, getSiteContent } from '@/lib/site-content'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Tentang Kami | ParFivra', description: 'Mengenal cerita dan filosofi di balik ParFivra.' }
+export const metadata = { title: 'Tentang Kami | Parfivra × Clotch', description: 'Mengenal cerita dan filosofi di balik Parfivra × Clotch.' }
 
 export default async function AboutPage() {
   const content = await getSiteContent('about', defaultAboutContent)

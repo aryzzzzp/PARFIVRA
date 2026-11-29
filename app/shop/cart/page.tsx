@@ -70,7 +70,7 @@ export default function CartPage() {
     }
 
     const lines = items.map(
-      (i) => `• ${i.product.name} (${i.product.size_ml}ml) x${i.quantity} = ${formatPrice(i.product.price * i.quantity)}`
+      (i) => `• ${i.product.product_type === 'clothing' ? '[PAKAIAN]' : '[PARFUM]'} ${i.product.name}${i.product.product_type === 'clothing' ? '' : ` (${i.product.size_ml}ml)`} x${i.quantity} = ${formatPrice(i.product.price * i.quantity)}`
     )
     const paymentLabel = PAYMENT_METHODS.find((method) => method.id === paymentMethod)?.label || 'Transfer bank'
     const paymentInstructions = paymentMethod === 'bank_transfer'
@@ -97,7 +97,7 @@ export default function CartPage() {
           <div className="text-center py-32">
             <ShoppingBag size={48} className="text-gris-clair mx-auto mb-6" />
             <p className="font-display text-3xl text-gris-clair mb-4">Keranjang kosong</p>
-            <p className="text-sm text-gris-clair mb-8">Temukan parfum sempurna untuk Anda</p>
+            <p className="text-sm text-gris-clair mb-8">Temukan parfum dan pakaian yang sesuai dengan gaya Anda</p>
             <Link href="/shop/catalog" className="btn-gold">
               Jelajahi Koleksi
             </Link>
@@ -118,7 +118,7 @@ export default function CartPage() {
 
                   <div className="flex-1">
                     <h3 className="font-display text-lg text-blanc">{item.product.name}</h3>
-                    <p className="text-xs text-gris-clair mt-0.5">{item.product.accord} · {item.product.size_ml}ml</p>
+                    <p className="text-xs text-gris-clair mt-0.5">{item.product.product_type === 'clothing' ? `Pakaian · ${item.product.category}` : `${item.product.accord} · ${item.product.size_ml}ml`}</p>
                     <p className="text-or font-display mt-2">{formatPrice(item.product.price)}</p>
                   </div>
 

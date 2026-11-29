@@ -8,60 +8,115 @@ import { Product } from '@/types'
 export const dynamic = 'force-dynamic'
 
 // Fungsi untuk mengambil data produk
-async function getProducts(category?: string): Promise<Product[]> {
+async function getProducts(type: Product['product_type'], category?: string): Promise<{ products: Product[]; error: boolean }> {
   try {
     const supabase = await createServerSupabaseClient()
+    let lastError: string | null = null
 
     for (const table of ['products', 'product']) {
-      let query = supabase.from(table).select('*')
+      let query = supabase
+        .from(table)
+        .select('*')
+        .eq('product_type', type)
+        .order('is_featured', { ascending: false })
+        .order('created_at', { ascending: false })
 
       if (category && category !== 'all') {
         query = query.eq('category', category)
       }
 
       const { data, error } = await query
-
-      if (!error && data && data.length > 0) {
-        return data as Product[]
+      if (error) {
+        lastError = error.message
+        continue
       }
+
+      return { products: (data || []) as Product[], error: false }
     }
 
-    return []
+    if (lastError) throw new Error(lastError)
+    return { products: [], error: false }
   } catch (err) {
-    console.error("Fetch Error:", err)
-    return []
+    console.error(`Gagal memuat koleksi ${type} dari Supabase:`, err)
+    return { products: [], error: true }
   }
 }
 
-const CATEGORIES = ['Semua', 'Floral', 'Woody', 'Oriental', 'Fresh', 'Gourmand']
+const CATEGORIES: Record<Product['product_type'], string[]> = {
+  perfume: ['Semua', 'Floral', 'Woody', 'Oriental', 'Fresh', 'Gourmand'],
+  clothing: ['Semua', 'Atasan', 'Bawahan', 'Outerwear', 'Aksesori'],
+}
 
 export default async function CatalogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>
+  searchParams: Promise<{ category?: string; type?: string }>
 }) {
   const params = await searchParams
+  const type = params.type === 'perfume' || params.type === 'clothing' ? params.type : null
+
+  if (!type) {
+    return (
+      <>
+        <Navbar />
+        <main className="catalog-page catalog-chooser mx-auto max-w-7xl px-6 pb-24 pt-36 md:px-16">
+          <header className="catalog-chooser-heading">
+            <p className="catalog-eyebrow"><span /> PARFIVRA × CLOTCH · COLLECTION</p>
+            <h1>Pilih cara Anda <em>berekspresi.</em></h1>
+            <p>Dua dunia, satu identitas. Pilih koleksi untuk melihat produk dan kategori secara khusus.</p>
+          </header>
+          <div className="catalog-chooser-grid">
+            <Link href="/shop/catalog?type=perfume" className="catalog-story-card catalog-story-bottle catalog-chooser-card">
+              <span>01 · PARFIVRA FRAGRANCE</span>
+              <strong>The art of<br />being remembered.</strong>
+              <i>JELAJAHI KOLEKSI PARFUM ↗</i>
+            </Link>
+            <Link href="/shop/catalog?type=clothing" className="catalog-story-card catalog-story-tailoring catalog-chooser-card">
+              <span>02 · CLOTCH CLOTHING</span>
+              <strong>A considered<br />way to wear.</strong>
+              <i>JELAJAHI KOLEKSI PAKAIAN ↗</i>
+            </Link>
+          </div>
+        </main>
+        <Footer />
+      </>
+    )
+  }
+
   const category = params.category || 'all'
-  const products = await getProducts(category === 'all' ? undefined : category)
+  const productResult = await getProducts(type, category === 'all' ? undefined : category)
+  const { products } = productResult
+  const activeType = type === 'perfume' ? 'Parfum' : 'Pakaian'
 
   return (
     <>
       <Navbar />
-      <div className="pt-28 pb-24 px-6 md:px-16 max-w-7xl mx-auto">
-        <div className="text-center mb-16">
-          <p className="section-eyebrow">Koleksi Lengkap</p>
-          <h1 className="section-title text-5xl">Semua Parfum</h1>
-        </div>
+      <main className="catalog-page mx-auto max-w-7xl px-6 pb-24 pt-28 md:px-16">
+        <section className={`catalog-intro catalog-intro-${type}`}>
+          <div className="catalog-intro-copy">
+            <p className="catalog-eyebrow"><span /> PARFIVRA × CLOTCH · THE COLLECTION</p>
+            <h1>{type === 'perfume' ? <>The art of<br /><em>being remembered.</em></> : <>A considered<br /><em>way to wear.</em></>}</h1>
+            <p>{type === 'perfume'
+              ? 'Temukan aroma dengan karakter yang tinggal lebih lama dari sebuah pertemuan.'
+              : 'Temukan pakaian esensial dengan potongan timeless, dibuat untuk keseharian.'}</p>
+            <a href="#catalog-products" className="catalog-intro-link">Jelajahi {activeType} <span>↓</span></a>
+          </div>
+          <div className="catalog-intro-image" role="img" aria-label={type === 'perfume' ? 'Editorial wewangian Parfivra' : 'Editorial koleksi busana Clotch'}>
+            <span className="catalog-image-mark">{type === 'perfume' ? 'P' : 'C'}<i>×</i></span>
+            <span className="catalog-image-caption">{type === 'perfume' ? 'A SCENT THAT STAYS' : 'THE EVERYDAY, ELEVATED'}</span>
+          </div>
+          <span className="catalog-intro-index">{type === 'perfume' ? '01' : '02'} / SIGNATURE COLLECTION</span>
+        </section>
 
-        {/* Filter */}
-        <div className="flex gap-3 flex-wrap justify-center mb-12">
-          {CATEGORIES.map((cat) => {
+        <nav aria-label={`Filter kategori ${activeType}`} className="catalog-category-filters mb-12">
+          {CATEGORIES[type].map((cat) => {
             const val = cat === 'Semua' ? 'all' : cat
             const active = category === val
             return (
               <a
                 key={cat}
-                href={`/shop/catalog?category=${val}`}
+                href={`/shop/catalog?type=${type}${val === 'all' ? '' : `&category=${encodeURIComponent(val)}`}`}
+                aria-current={active ? 'page' : undefined}
                 className={`px-5 py-2 text-xs tracking-widest uppercase transition-all duration-200 ${
                   active
                     ? 'bg-or text-noir'
@@ -72,22 +127,62 @@ export default async function CatalogPage({
               </a>
             )
           })}
-        </div>
+        </nav>
 
-        {/* Grid Produk */}
+        <section id="catalog-products" className="catalog-products">
+          <div className="catalog-products-heading">
+            <div>
+              <p className="catalog-eyebrow"><span /> {type === 'perfume' ? 'PARFIVRA FRAGRANCE' : 'CLOTCH WARDROBE'}</p>
+              <h2>{category === 'all' ? 'Signature collection' : category}</h2>
+            </div>
+            {products.length > 0 && <span className="catalog-results-count">{products.length} PRODUK</span>}
+          </div>
         {products.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {products.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>
+        ) : productResult.error ? (
+          <div role="alert" className="border border-red-900/60 bg-red-950/20 px-6 py-8 text-sm text-gris-clair">
+            <h3 className="mb-2 font-medium text-creme">Koleksi belum dapat dimuat</h3>
+            <p>Periksa koneksi Supabase, tabel produk, dan izin baca publik. Setelah diperbaiki, muat ulang halaman koleksi.</p>
+          </div>
         ) : (
-          <div className="text-center py-32">
-            <p className="font-display text-3xl text-gris-clair mb-4">Belum ada produk</p>
-            <p className="text-sm text-gris-clair">Produk belum tersedia di kategori ini.</p>
+          <div className={`catalog-empty catalog-empty-${type}`}>
+            <div className="catalog-empty-note">
+              <span className="catalog-empty-index">A NOTE FROM THE ATELIER · 0{type === 'perfume' ? '1' : '2'}</span>
+              <h3>Koleksi terbaik<br /><em>dimulai dari detail.</em></h3>
+              <p>Produk {type === 'perfume' ? 'parfum Parfivra' : 'pakaian Clotch'} sedang kami siapkan. Temukan ekspresi lainnya sementara waktu.</p>
+              <Link href={`/shop/catalog?type=${type === 'perfume' ? 'clothing' : 'perfume'}`} className="catalog-empty-link">
+                Jelajahi koleksi {type === 'perfume' ? 'Clotch' : 'Parfivra'} <span>↗</span>
+              </Link>
+            </div>
+            <div className="catalog-story-grid">
+              {type === 'perfume' ? (
+                <>
+                  <Link href="/about" className="catalog-story-card catalog-story-bottle">
+                    <span>PARFIVRA · FRAGRANCE</span><strong>Leave a<br />lasting note.</strong><i>THE ART OF SCENT ↗</i>
+                  </Link>
+                  <Link href={`/shop/catalog?type=${type}&category=Woody`} className="catalog-story-card catalog-story-woody">
+                    <span>01 — WOODY</span><strong>Depth in<br />every note.</strong><i>EXPLORE THE MOOD ↗</i>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/about" className="catalog-story-card catalog-story-tailoring">
+                    <span>CLOTCH · CLOTHING</span><strong>Quietly<br />distinctive.</strong><i>THE CLOTCH STORY ↗</i>
+                  </Link>
+                  <Link href={`/shop/catalog?type=${type}&category=Atasan`} className="catalog-story-card catalog-story-wardrobe">
+                    <span>01 — THE ESSENTIALS</span><strong>Made for<br />your everyday.</strong><i>EXPLORE THE EDIT ↗</i>
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
         )}
-      </div>
+        </section>
+      </main>
       <Footer />
     </>
   )
