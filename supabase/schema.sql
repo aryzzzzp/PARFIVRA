@@ -48,6 +48,7 @@ create table public.products (
   image_url text,
   product_type text not null default 'perfume' check (product_type in ('perfume', 'clothing')),
   category text default 'Floral',
+  sizes text[] not null default '{}',
   accord text,
   size_ml integer default 50,
   stock integer default 0,
@@ -88,6 +89,7 @@ declare
   v_item jsonb;
   v_product public.products%rowtype;
   v_quantity integer;
+  v_selected_size text;
   v_total integer := 0;
   v_order_items jsonb := '[]'::jsonb;
   v_order_id uuid;
@@ -115,11 +117,20 @@ begin
       raise exception 'Stok % tidak mencukupi', v_product.name;
     end if;
 
+    v_selected_size := nullif(btrim(v_item->>'size'), '');
+    if v_product.product_type = 'clothing' and (
+      v_selected_size is null
+      or not (v_selected_size = any(coalesce(v_product.sizes, '{}'::text[])))
+    ) then
+      raise exception 'Pilih ukuran pakaian yang tersedia untuk %', v_product.name;
+    end if;
+
     update public.products set stock = stock - v_quantity where id = v_product.id;
     v_total := v_total + (v_product.price * v_quantity);
     v_order_items := v_order_items || jsonb_build_array(jsonb_build_object(
       'id', v_product.id, 'name', v_product.name, 'price', v_product.price,
-      'quantity', v_quantity, 'size_ml', v_product.size_ml
+      'quantity', v_quantity, 'size_ml', v_product.size_ml,
+      'size', v_selected_size, 'product_type', v_product.product_type
     ));
   end loop;
 

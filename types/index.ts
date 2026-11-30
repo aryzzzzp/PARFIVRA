@@ -8,6 +8,7 @@ export interface Product {
   img?: string
   product_type: 'perfume' | 'clothing'
   category: string
+  sizes?: string[] | null
   stock: number
   is_featured: boolean
   accord: string
@@ -19,6 +20,7 @@ export interface CartItem {
   id: string
   product: Product
   quantity: number
+  selectedSize?: string
 }
 
 export interface Order {

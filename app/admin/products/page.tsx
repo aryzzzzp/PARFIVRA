@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { createClient } from '@/lib/supabase'
 import { Product } from '@/types'
 import { formatPrice } from '@/lib/utils'
+import { getProductSizes } from '@/lib/product-sizes'
 import { Plus, Pencil, Trash2, X, Upload } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -18,6 +19,7 @@ const EMPTY: ProductForm = {
   image_urls: [],
   product_type: 'perfume',
   category: 'Floral',
+  sizes: [],
   stock: 0,
   is_featured: false,
   accord: '',
@@ -56,7 +58,7 @@ export default function AdminProducts() {
       name: p.name ?? '', description: p.description ?? '', price: p.price ?? 0,
       product_type: p.product_type ?? 'perfume',
       image_url: p.image_url ?? '', image_urls: p.image_urls?.length ? [...p.image_urls] : (p.image_url ? [p.image_url] : []),
-      category: p.category ?? 'Floral', stock: p.stock ?? 0,
+      category: p.category ?? 'Floral', sizes: getProductSizes(p), stock: p.stock ?? 0,
       is_featured: p.is_featured ?? false, accord: p.accord ?? '', size_ml: p.size_ml ?? 50,
     })
     setModal(true)
@@ -113,9 +115,13 @@ export default function AdminProducts() {
       accord: form.accord.trim() || null,
       image_url: form.image_url.trim() || null,
       image_urls: form.image_urls,
+      sizes: [...new Set((form.sizes || []).map((size) => size.trim()).filter(Boolean))],
     }
 
     if (!payload.name) return toast.error('Nama produk wajib diisi.')
+    if (payload.product_type === 'clothing' && payload.sizes.length === 0) {
+      return toast.error('Masukkan minimal satu ukuran pakaian, misalnya S, M, L, XL.')
+    }
     if (!Number.isFinite(payload.price) || payload.price < 0) return toast.error('Harga harus berupa angka nol atau lebih.')
     if (!Number.isInteger(payload.stock) || payload.stock < 0) return toast.error('Stok harus berupa bilangan bulat nol atau lebih.')
     if (!Number.isInteger(payload.size_ml) || payload.size_ml <= 0) return toast.error('Ukuran harus berupa bilangan bulat lebih dari nol.')
@@ -297,9 +303,25 @@ export default function AdminProducts() {
                       : ['Atasan', 'Bawahan', 'Outerwear', 'Aksesori']
                     ).map((c) => <option key={c}>{c}</option>)}
                   </select>
-                  {form.product_type === 'clothing' && <p className="mt-1 text-[10px] text-gris-clair">Cantumkan pilihan ukuran (S, M, L, dan seterusnya) pada deskripsi.</p>}
                 </div>
               </div>
+
+              {form.product_type === 'clothing' && (
+                <div>
+                  <label className="text-[10px] tracking-widest uppercase text-gris-clair block mb-1.5">Ukuran tersedia</label>
+                  <input
+                    type="text"
+                    value={(form.sizes || []).join(', ')}
+                    onChange={(event) => setForm({
+                      ...form,
+                      sizes: event.target.value.split(',').map((size) => size.trim()).filter(Boolean),
+                    })}
+                    placeholder="Contoh: S, M, L, XL"
+                    className="input-dark"
+                  />
+                  <p className="mt-1 text-[10px] text-gris-clair">Pisahkan ukuran dengan koma. Pembeli akan memilih ukuran di halaman produk.</p>
+                </div>
+              )}
 
               <div>
                 <label className="text-[10px] tracking-widest uppercase text-gris-clair block mb-1.5">Deskripsi</label>

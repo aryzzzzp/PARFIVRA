@@ -19,7 +19,7 @@ const PAYMENT_METHODS: { id: PaymentMethod; label: string; detail: string; icon:
 ]
 
 export default function CartPage() {
-  const { items, removeItem, updateQuantity, total, clearCart } = useCartStore()
+  const { items, removeItem, updateQuantity, updateSize, total, clearCart } = useCartStore()
   const waNumber = process.env.NEXT_PUBLIC_WA_NUMBER || '6282247484376'
   const supabase = createClient()
 
@@ -37,8 +37,17 @@ export default function CartPage() {
       return
     }
 
-    if (items.some((item) => item.product.stock <= 0 || item.quantity > item.product.stock)) {
+    const quantitiesByProduct = items.reduce((quantities, item) => {
+      quantities.set(item.product.id, (quantities.get(item.product.id) || 0) + item.quantity)
+      return quantities
+    }, new Map<string, number>())
+    if (items.some((item) => item.product.stock <= 0 || (quantitiesByProduct.get(item.product.id) || 0) > item.product.stock)) {
       toast.error('Ada produk yang stoknya sudah tidak mencukupi. Perbarui keranjang terlebih dahulu.')
+      return
+    }
+
+    if (items.some((item) => item.product.product_type === 'clothing' && !item.selectedSize)) {
+      toast.error('Pilih ukuran pakaian sebelum melanjutkan pesanan.')
       return
     }
 
@@ -46,7 +55,11 @@ export default function CartPage() {
 
     const { data: { user } } = await supabase.auth.getUser()
 
-    const orderItems = items.map((item) => ({ id: item.product.id, quantity: item.quantity }))
+    const orderItems = items.map((item) => ({
+      id: item.product.id,
+      quantity: item.quantity,
+      size: item.selectedSize || null,
+    }))
 
     const { data: orderId, error } = await supabase.rpc('place_order', {
       p_items: orderItems,
@@ -70,7 +83,7 @@ export default function CartPage() {
     }
 
     const lines = items.map(
-      (i) => `• ${i.product.product_type === 'clothing' ? '[PAKAIAN]' : '[PARFUM]'} ${i.product.name}${i.product.product_type === 'clothing' ? '' : ` (${i.product.size_ml}ml)`} x${i.quantity} = ${formatPrice(i.product.price * i.quantity)}`
+      (i) => `• ${i.product.product_type === 'clothing' ? '[PAKAIAN]' : '[PARFUM]'} ${i.product.name}${i.selectedSize ? ` (Ukuran ${i.selectedSize})` : i.product.product_type === 'clothing' ? '' : ` (${i.product.size_ml}ml)`} x${i.quantity} = ${formatPrice(i.product.price * i.quantity)}`
     )
     const paymentLabel = PAYMENT_METHODS.find((method) => method.id === paymentMethod)?.label || 'Transfer bank'
     const paymentInstructions = paymentMethod === 'bank_transfer'
@@ -119,19 +132,39 @@ export default function CartPage() {
                   <div className="flex-1">
                     <h3 className="font-display text-lg text-blanc">{item.product.name}</h3>
                     <p className="text-xs text-gris-clair mt-0.5">{item.product.product_type === 'clothing' ? `Pakaian · ${item.product.category}` : `${item.product.accord} · ${item.product.size_ml}ml`}</p>
+                    {item.product.product_type === 'clothing' && (
+                      item.product.sizes?.length
+                        ? <label className="mt-2 flex items-center gap-2 text-xs text-gris-clair">
+                            Ukuran
+                            <select
+                              value={item.selectedSize || ''}
+                              onChange={(event) => {
+                                if (event.target.value && !updateSize(item.id, event.target.value)) {
+                                  toast.error('Stok untuk ukuran yang dipilih tidak mencukupi.')
+                                }
+                              }}
+                              className="border border-or/30 bg-noir px-2 py-1 text-creme"
+                              aria-label={`Pilih ukuran ${item.product.name}`}
+                            >
+                              <option value="" disabled>Pilih</option>
+                              {item.product.sizes.map((size) => <option key={size} value={size}>{size}</option>)}
+                            </select>
+                          </label>
+                        : <Link href={`/shop/product/${encodeURIComponent(item.product.id)}`} className="mt-1 inline-block text-xs text-red-300 underline">Atur ukuran produk</Link>
+                    )}
                     <p className="text-or font-display mt-2">{formatPrice(item.product.price)}</p>
                   </div>
 
                   <div className="flex flex-col items-end justify-between">
-                    <button onClick={() => removeItem(item.product.id)} className="text-gris-clair hover:text-red-400 transition-colors">
+                    <button onClick={() => removeItem(item.id)} aria-label={`Hapus ${item.product.name}${item.selectedSize ? ` ukuran ${item.selectedSize}` : ''}`} className="text-gris-clair hover:text-red-400 transition-colors">
                       <Trash2 size={14} />
                     </button>
                     <div className="flex items-center gap-2 border border-or/20">
-                      <button onClick={() => updateQuantity(item.product.id, item.quantity - 1)} className="px-2 py-1 text-gris-clair hover:text-or transition-colors">
+                      <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="px-2 py-1 text-gris-clair hover:text-or transition-colors">
                         <Minus size={12} />
                       </button>
                       <span className="text-sm w-6 text-center">{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.product.id, item.quantity + 1)} disabled={item.quantity >= item.product.stock} aria-label={`Tambah jumlah ${item.product.name}`} className="px-2 py-1 text-gris-clair hover:text-or transition-colors disabled:cursor-not-allowed disabled:opacity-30">
+                      <button onClick={() => updateQuantity(item.id, item.quantity + 1)} disabled={items.filter((cartItem) => cartItem.product.id === item.product.id).reduce((quantity, cartItem) => quantity + cartItem.quantity, 0) >= item.product.stock} aria-label={`Tambah jumlah ${item.product.name}`} className="px-2 py-1 text-gris-clair hover:text-or transition-colors disabled:cursor-not-allowed disabled:opacity-30">
                         <Plus size={12} />
                       </button>
                     </div>
@@ -150,7 +183,7 @@ export default function CartPage() {
               <div className="space-y-3 border-b border-or/10 pb-6">
                 {items.map((i) => (
                   <div key={i.id} className="flex justify-between text-sm">
-                    <span className="text-gris-clair">{i.product.name} x{i.quantity}</span>
+                    <span className="text-gris-clair">{i.product.name}{i.selectedSize ? ` · ${i.selectedSize}` : ''} x{i.quantity}</span>
                     <span className="text-creme">{formatPrice(i.product.price * i.quantity)}</span>
                   </div>
                 ))}
