@@ -1,7 +1,7 @@
 ﻿'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ShoppingBag, MessageCircle } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ShoppingBag, MessageCircle } from 'lucide-react'
 import Image from 'next/image'
 import toast from 'react-hot-toast'
 import { Product } from '@/types'
@@ -11,9 +11,15 @@ import { formatPrice } from '@/lib/utils'
 export default function ProductCard({ product, compact = false }: { product: Product; compact?: boolean }) {
   const cardRef = useRef<HTMLElement>(null)
   const [isVisible, setIsVisible] = useState(false)
+  const [activeImageIndex, setActiveImageIndex] = useState(0)
   const addItem = useCartStore((s) => s.addItem)
   const waNumber = process.env.NEXT_PUBLIC_WA_NUMBER || '6282247484376'
-  const productImage = product.image_url || product.img
+  const productImages = Array.from(new Set([
+    ...(product.image_urls || []),
+    product.image_url || product.img,
+  ].filter((image): image is string => Boolean(image))))
+  const productImage = productImages[activeImageIndex] || productImages[0]
+  const hasImageGallery = product.product_type === 'clothing' && productImages.length > 1
   const outOfStock = product.stock <= 0
 
   const handleAdd = () => {
@@ -45,6 +51,27 @@ export default function ProductCard({ product, compact = false }: { product: Pro
     <div className="mb-3 flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em]"><span className="product-kind-badge">{product.product_type === 'clothing' ? 'CLOTCH · PAKAIAN' : 'PARFIVRA · PARFUM'}<span className="product-category-label"> / {product.category}</span></span><span className={outOfStock ? 'text-red-400' : 'text-gris-clair'}>{outOfStock ? 'Habis' : `${product.stock} stok`}</span></div>
     <div className={`relative mb-4 w-full overflow-hidden bg-noir/50 ${compact ? 'aspect-square' : 'aspect-[3/4]'}`}>
       {productImage ? <Image src={productImage} alt={product.name} fill unoptimized sizes={compact ? '(min-width: 1024px) 18vw, (min-width: 640px) 40vw, 90vw' : '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw'} className="object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="flex h-full w-full items-center justify-center"><svg viewBox="0 0 100 160" width="58" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="42" y="12" width="16" height="5" rx="2" fill="#C9A84C" opacity=".7" /><rect x="45" y="6" width="10" height="8" rx="3" fill="#A88A3A" /><rect x="20" y="17" width="60" height="135" rx="8" fill="#2A2A35" /><rect x="20" y="17" width="60" height="6" rx="3" fill="#C9A84C" opacity=".5" /><text x="50" y="92" fontFamily="serif" fontSize="7" fill="#C9A84C" textAnchor="middle" letterSpacing="3">PF</text></svg></div>}
+      {hasImageGallery && <>
+        <button
+          type="button"
+          onClick={() => setActiveImageIndex((index) => (index - 1 + productImages.length) % productImages.length)}
+          aria-label={`Gambar sebelumnya untuk ${product.name}`}
+          className="absolute left-2 top-1/2 z-10 -translate-y-1/2 border border-white/20 bg-noir/75 p-2 text-creme transition-colors hover:border-or hover:text-or"
+        >
+          <ChevronLeft size={16} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveImageIndex((index) => (index + 1) % productImages.length)}
+          aria-label={`Gambar berikutnya untuk ${product.name}`}
+          className="absolute right-2 top-1/2 z-10 -translate-y-1/2 border border-white/20 bg-noir/75 p-2 text-creme transition-colors hover:border-or hover:text-or"
+        >
+          <ChevronRight size={16} />
+        </button>
+        <span aria-live="polite" className="absolute bottom-2 right-2 z-10 bg-noir/75 px-2 py-1 text-[10px] text-creme">
+          {activeImageIndex + 1} / {productImages.length}
+        </span>
+      </>}
     </div>
     <h3 className={`${compact ? 'text-lg' : 'text-xl'} font-display text-blanc`}>{product.name}</h3>
     <p className="mt-1 h-8 overflow-hidden text-xs leading-4 text-gris-clair">{product.description || (product.product_type === 'clothing' ? 'Pakaian esensial Clotch.' : 'Parfum pilihan Parfivra.')}</p>

@@ -1,19 +1,21 @@
 'use client'
 
 import { useCallback, useMemo, useState, useEffect } from 'react'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase'
 import { Product } from '@/types'
 import { formatPrice } from '@/lib/utils'
 import { Plus, Pencil, Trash2, X, Upload } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-type ProductForm = Omit<Product, 'id' | 'created_at' | 'img'>
+type ProductForm = Omit<Product, 'id' | 'created_at' | 'img'> & { image_urls: string[] }
 
 const EMPTY: ProductForm = {
   name: '',
   description: '',
   price: 0,
   image_url: '',
+  image_urls: [],
   product_type: 'perfume',
   category: 'Floral',
   stock: 0,
@@ -53,30 +55,54 @@ export default function AdminProducts() {
     setForm({
       name: p.name ?? '', description: p.description ?? '', price: p.price ?? 0,
       product_type: p.product_type ?? 'perfume',
-      image_url: p.image_url ?? '', category: p.category ?? 'Floral', stock: p.stock ?? 0,
+      image_url: p.image_url ?? '', image_urls: p.image_urls?.length ? [...p.image_urls] : (p.image_url ? [p.image_url] : []),
+      category: p.category ?? 'Floral', stock: p.stock ?? 0,
       is_featured: p.is_featured ?? false, accord: p.accord ?? '', size_ml: p.size_ml ?? 50,
     })
     setModal(true)
   }
 
-  const uploadImage = async (file: File | undefined) => {
-    if (!file) return
-    if (!file.type.startsWith('image/')) return toast.error('Pilih file gambar (JPG, PNG, WEBP, atau GIF).')
-    if (file.size > 5 * 1024 * 1024) return toast.error('Ukuran gambar maksimal 5 MB.')
+  const uploadImages = async (files: FileList | null) => {
+    if (!files?.length) return
+    const selectedFiles = Array.from(files)
+    if (selectedFiles.some((file) => !file.type.startsWith('image/'))) {
+      return toast.error('Pilih file gambar (JPG, PNG, WEBP, atau GIF).')
+    }
+    if (selectedFiles.some((file) => file.size > 5 * 1024 * 1024)) {
+      return toast.error('Ukuran setiap gambar maksimal 5 MB.')
+    }
 
-    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
-    const path = `products/${crypto.randomUUID()}.${extension}`
     setUploading(true)
-    const { error } = await supabase.storage.from('site-assets').upload(path, file, {
-      cacheControl: '3600',
-      contentType: file.type,
-    })
-    setUploading(false)
-    if (error) return toast.error(`Gagal mengunggah gambar: ${error.message}`)
+    try {
+      for (const file of selectedFiles) {
+        const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+        const path = `products/${crypto.randomUUID()}.${extension}`
+        const { error } = await supabase.storage.from('site-assets').upload(path, file, {
+          cacheControl: '3600',
+          contentType: file.type,
+        })
+        if (error) {
+          toast.error(`Gagal mengunggah gambar: ${error.message}`)
+          return
+        }
 
-    const { data } = supabase.storage.from('site-assets').getPublicUrl(path)
-    setForm((current) => ({ ...current, image_url: data.publicUrl }))
-    toast.success('Gambar berhasil diunggah.')
+        const { data } = supabase.storage.from('site-assets').getPublicUrl(path)
+        setForm((current) => {
+          const image_urls = [...new Set([...(current.image_urls || []), data.publicUrl])]
+          return { ...current, image_urls, image_url: current.image_url || data.publicUrl }
+        })
+      }
+      toast.success('Gambar berhasil diunggah.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const removeImage = (imageUrl: string) => {
+    setForm((current) => {
+      const image_urls = current.image_urls.filter((url) => url !== imageUrl)
+      return { ...current, image_urls, image_url: image_urls[0] || '' }
+    })
   }
 
   const save = async () => {
@@ -86,6 +112,7 @@ export default function AdminProducts() {
       description: form.description.trim() || null,
       accord: form.accord.trim() || null,
       image_url: form.image_url.trim() || null,
+      image_urls: form.image_urls,
     }
 
     if (!payload.name) return toast.error('Nama produk wajib diisi.')
@@ -225,11 +252,23 @@ export default function AdminProducts() {
                 <label className="text-[10px] tracking-widest uppercase text-gris-clair block mb-1.5">Gambar Produk</label>
                 <label className="flex cursor-pointer items-center justify-center gap-2 border border-dashed border-or/30 px-4 py-5 text-xs text-gris-clair transition-colors hover:border-or hover:text-or">
                   <Upload size={16} />
-                  <span>{uploading ? 'Mengunggah gambar...' : 'Pilih gambar dari perangkat'}</span>
-                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => uploadImage(event.target.files?.[0])} disabled={loading || uploading} className="sr-only" />
+                  <span>{uploading ? 'Mengunggah gambar...' : 'Pilih satu atau beberapa gambar'}</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(event) => { void uploadImages(event.target.files); event.target.value = '' }} disabled={loading || uploading} className="sr-only" />
                 </label>
-                <p className="mt-1.5 text-xs text-gris-clair">JPG, PNG, WEBP, atau GIF hingga 5 MB.</p>
-                {form.image_url && <img src={form.image_url} alt="Pratinjau produk" className="mt-3 h-28 w-full object-cover" />}
+                <p className="mt-1.5 text-xs text-gris-clair">Gambar pertama menjadi gambar utama. JPG, PNG, WEBP, atau GIF hingga 5 MB per gambar.</p>
+                {form.image_urls.length > 0 && <div className="mt-3 grid grid-cols-3 gap-2">
+                  {form.image_urls.map((imageUrl, index) => (
+                    <div key={imageUrl} className="relative">
+                      <div className="relative h-28">
+                        <Image src={imageUrl} alt={`Pratinjau gambar produk ${index + 1}`} fill unoptimized sizes="(max-width: 640px) 30vw, 150px" className="object-cover" />
+                      </div>
+                      {index === 0 && <span className="absolute bottom-1 left-1 bg-noir/80 px-1.5 py-0.5 text-[9px] uppercase text-creme">Utama</span>}
+                      <button type="button" onClick={() => removeImage(imageUrl)} aria-label={`Hapus gambar ${index + 1}`} className="absolute right-1 top-1 bg-noir/80 p-1 text-creme hover:text-red-400">
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

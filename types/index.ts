@@ -4,6 +4,7 @@ export interface Product {
   description: string
   price: number
   image_url: string
+  image_urls?: string[] | null
   img?: string
   product_type: 'perfume' | 'clothing'
   category: string
