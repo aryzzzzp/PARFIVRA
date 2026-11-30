@@ -23,7 +23,8 @@ export default function ProductDetails({ product }: { product: Product }) {
   const sizes = getProductSizes(product)
   const outOfStock = product.stock <= 0
   const needsSize = isClothing && !selectedSize
-  const collectionHref = `/shop/catalog?type=${product.product_type}`
+  const collectionAudience = isClothing && product.audience ? `&audience=${product.audience}` : ''
+  const collectionHref = `/shop/catalog?type=${product.product_type}${collectionAudience}`
   const waNumber = process.env.NEXT_PUBLIC_WA_NUMBER || '6282247484376'
 
   const addToCart = (goToCart = false) => {
@@ -111,7 +112,7 @@ export default function ProductDetails({ product }: { product: Product }) {
 
         <section className="flex flex-col">
           <p className="text-[10px] uppercase tracking-[0.22em] text-or">
-            {isClothing ? 'CLOTCH · PAKAIAN' : 'PARFIVRA · PARFUM'} / {product.category}
+            {isClothing ? 'CLOTCH · PAKAIAN' : 'PARFIVRA · PARFUM'} / {product.category}{isClothing ? ` / ${product.audience === 'men' ? 'FOR HIM' : product.audience === 'women' ? 'FOR HER' : 'UNISEX'}` : ''}
           </p>
           <h1 className="mt-4 font-display text-4xl font-light leading-tight text-creme md:text-5xl">{product.name}</h1>
           <p className="mt-5 font-display text-2xl text-or">{formatPrice(product.price)}</p>

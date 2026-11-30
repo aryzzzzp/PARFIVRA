@@ -7,6 +7,7 @@ export interface Product {
   image_urls?: string[] | null
   img?: string
   product_type: 'perfume' | 'clothing'
+  audience?: 'men' | 'women' | 'unisex'
   category: string
   sizes?: string[] | null
   stock: number

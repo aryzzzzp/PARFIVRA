@@ -47,6 +47,7 @@ create table public.products (
   price integer not null,
   image_url text,
   product_type text not null default 'perfume' check (product_type in ('perfume', 'clothing')),
+  audience text not null default 'unisex' check (audience in ('men', 'women', 'unisex')),
   category text default 'Floral',
   sizes text[] not null default '{}',
   accord text,

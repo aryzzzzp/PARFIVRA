@@ -29,6 +29,9 @@ export default function ProductCard({ product, compact = false }: { product: Pro
   }
 
   const productLabel = product.product_type === 'clothing' ? 'Pakaian Clotch' : 'Parfum Parfivra'
+  const audienceLabel = product.product_type === 'clothing'
+    ? product.audience === 'men' ? 'FOR HIM' : product.audience === 'women' ? 'FOR HER' : 'UNISEX'
+    : ''
   const waMessage = `Halo Parfivra × Clotch, saya tertarik dengan *${productLabel}: ${product.name}* (${product.description || 'koleksi pilihan'}) seharga ${formatPrice(product.price)}. Apakah masih tersedia?`
   const waLink = `https://wa.me/${waNumber}?text=${encodeURIComponent(waMessage)}`
   const detailHref = `/shop/product/${encodeURIComponent(product.id)}`
@@ -50,7 +53,7 @@ export default function ProductCard({ product, compact = false }: { product: Pro
 
   return <article ref={cardRef} className={`card-product product-reveal group relative ${isVisible ? 'product-reveal-visible' : ''} ${compact ? 'p-4' : 'p-6'}`}>
     <div className="absolute bottom-0 left-0 h-0.5 w-full origin-left scale-x-0 bg-or transition-transform duration-300 group-hover:scale-x-100" />
-    <div className="mb-3 flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em]"><span className="product-kind-badge">{product.product_type === 'clothing' ? 'CLOTCH · PAKAIAN' : 'PARFIVRA · PARFUM'}<span className="product-category-label"> / {product.category}</span></span><span className={outOfStock ? 'text-red-400' : 'text-gris-clair'}>{outOfStock ? 'Habis' : `${product.stock} stok`}</span></div>
+    <div className="mb-3 flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em]"><span className="product-kind-badge">{product.product_type === 'clothing' ? 'CLOTCH · PAKAIAN' : 'PARFIVRA · PARFUM'}<span className="product-category-label"> / {product.category}{audienceLabel ? ` · ${audienceLabel}` : ''}</span></span><span className={outOfStock ? 'text-red-400' : 'text-gris-clair'}>{outOfStock ? 'Habis' : `${product.stock} stok`}</span></div>
     <div className={`relative mb-4 w-full overflow-hidden bg-noir/50 ${compact ? 'aspect-square' : 'aspect-[3/4]'}`}>
       <Link href={detailHref} aria-label={`Lihat detail ${product.name}`} className="absolute inset-0 z-0">
         {productImage ? <Image src={productImage} alt={product.name} fill unoptimized sizes={compact ? '(min-width: 1024px) 18vw, (min-width: 640px) 40vw, 90vw' : '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw'} className="object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="flex h-full w-full items-center justify-center"><svg viewBox="0 0 100 160" width="58" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="42" y="12" width="16" height="5" rx="2" fill="#C9A84C" opacity=".7" /><rect x="45" y="6" width="10" height="8" rx="3" fill="#A88A3A" /><rect x="20" y="17" width="60" height="135" rx="8" fill="#2A2A35" /><rect x="20" y="17" width="60" height="6" rx="3" fill="#C9A84C" opacity=".5" /><text x="50" y="92" fontFamily="serif" fontSize="7" fill="#C9A84C" textAnchor="middle" letterSpacing="3">PF</text></svg></div>}
