@@ -35,6 +35,7 @@ declare
   v_product public.products%rowtype;
   v_quantity integer;
   v_selected_size text;
+  v_selected_color text;
   v_total integer := 0;
   v_order_items jsonb := '[]'::jsonb;
   v_order_id uuid;
@@ -63,6 +64,7 @@ begin
     end if;
 
     v_selected_size := nullif(btrim(v_item->>'size'), '');
+    v_selected_color := nullif(btrim(v_item->>'color'), '');
     if v_product.product_type = 'clothing' and (
       v_selected_size is null
       or not (v_selected_size = any(coalesce(v_product.sizes, '{}'::text[])))
@@ -79,6 +81,7 @@ begin
       'quantity', v_quantity,
       'size_ml', v_product.size_ml,
       'size', v_selected_size,
+      'color', v_selected_color,
       'product_type', v_product.product_type
     ));
   end loop;

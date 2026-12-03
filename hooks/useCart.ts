@@ -6,7 +6,7 @@ import { CartItem, Product } from '@/types'
 
 interface CartStore {
   items: CartItem[]
-  addItem: (product: Product, selectedSize?: string) => boolean
+  addItem: (product: Product, selectedSize?: string, selectedColor?: string) => boolean
   removeItem: (itemId: string) => void
   updateQuantity: (itemId: string, qty: number) => void
   updateSize: (itemId: string, size: string) => boolean
@@ -17,12 +17,16 @@ interface CartStore {
 
 export const useCartStore = create<CartStore>()(persist((set, get) => ({
   items: [],
-  addItem: (product, selectedSize) => {
+  addItem: (product, selectedSize, selectedColor) => {
     if (product.stock <= 0) return false
     if (product.product_type === 'clothing' && !selectedSize) return false
 
     const items = get().items
-    const existing = items.find((item) => item.product.id === product.id && item.selectedSize === selectedSize)
+    const existing = items.find((item) =>
+      item.product.id === product.id
+      && item.selectedSize === selectedSize
+      && item.selectedColor === selectedColor
+    )
     const productQuantity = items
       .filter((item) => item.product.id === product.id)
       .reduce((quantity, item) => quantity + item.quantity, 0)
@@ -31,7 +35,7 @@ export const useCartStore = create<CartStore>()(persist((set, get) => ({
     set({
       items: existing
         ? items.map((item) => item.id === existing.id ? { ...item, quantity: item.quantity + 1, product } : item)
-        : [...items, { id: crypto.randomUUID(), product, quantity: 1, selectedSize }],
+        : [...items, { id: crypto.randomUUID(), product, quantity: 1, selectedSize, selectedColor }],
     })
     return true
   },

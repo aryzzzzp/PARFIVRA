@@ -13,9 +13,12 @@ import { getProductSizes } from '@/lib/product-sizes'
 export default function ProductDetails({ product }: { product: Product }) {
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [selectedSize, setSelectedSize] = useState('')
+  const [selectedColor, setSelectedColor] = useState('')
   const addItem = useCartStore((state) => state.addItem)
+  const colors = product.colors || []
+  const activeVariant = colors.find((color) => color.name === selectedColor)
   const productImages = Array.from(new Set([
-    ...(product.image_urls || []),
+    ...(activeVariant?.image_urls?.length ? activeVariant.image_urls : (product.image_urls || [])),
     product.image_url || product.img,
   ].filter((image): image is string => Boolean(image))))
   const selectedImage = productImages[activeImageIndex]
@@ -33,12 +36,12 @@ export default function ProductDetails({ product }: { product: Product }) {
       return
     }
 
-    if (!addItem(isClothing ? { ...product, sizes } : product, selectedSize || undefined)) {
+    if (!addItem(isClothing ? { ...product, sizes } : product, selectedSize || undefined, selectedColor || undefined)) {
       toast.error(outOfStock ? 'Produk sedang habis.' : 'Stok produk tidak mencukupi.')
       return
     }
 
-    toast.success(`${product.name}${selectedSize ? ` · ukuran ${selectedSize}` : ''} ditambahkan ke keranjang.`)
+    toast.success(`${product.name}${selectedSize ? ` · ukuran ${selectedSize}` : ''}${selectedColor ? ` · warna ${selectedColor}` : ''} ditambahkan ke keranjang.`)
     if (goToCart) window.location.assign('/shop/cart')
   }
 
@@ -50,7 +53,8 @@ export default function ProductDetails({ product }: { product: Product }) {
 
     const label = isClothing ? 'Pakaian Clotch' : 'Parfum Parfivra'
     const size = selectedSize ? ` · Ukuran ${selectedSize}` : ''
-    const message = `Halo Parfivra × Clotch, saya ingin memesan *${label}: ${product.name}${size}* seharga ${formatPrice(product.price)}. Apakah masih tersedia?`
+    const color = selectedColor ? ` · Warna ${selectedColor}` : ''
+    const message = `Halo Parfivra × Clotch, saya ingin memesan *${label}: ${product.name}${size}${color}* seharga ${formatPrice(product.price)}. Apakah masih tersedia?`
     window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
   }
 
@@ -129,31 +133,61 @@ export default function ProductDetails({ product }: { product: Product }) {
           )}
 
           {isClothing && (
-            <fieldset className="mt-8">
-              <legend className="mb-3 text-xs uppercase tracking-[0.16em] text-creme">Pilih ukuran</legend>
-              {sizes.length ? (
-                <div className="flex flex-wrap gap-2">
-                  {sizes.map((size) => (
-                    <button
-                      key={size}
-                      type="button"
-                      aria-pressed={selectedSize === size}
-                      onClick={() => setSelectedSize(size)}
-                      className={`min-w-12 border px-4 py-3 text-sm transition-colors ${selectedSize === size ? 'border-or bg-or text-noir' : 'border-white/15 text-creme hover:border-or hover:text-or'}`}
-                    >
-                      {size}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="border border-or/20 bg-white/[0.03] px-4 py-3 text-xs leading-5 text-gris-clair">
-                  Pilihan ukuran belum tersedia. Silakan hubungi admin untuk memastikan ukuran produk.
-                </p>
+            <div className="mt-8 space-y-7">
+              {colors.length > 0 && (
+                <fieldset>
+                  <legend className="mb-3 text-xs uppercase tracking-[0.16em] text-creme">
+                    Pilih warna{selectedColor ? ` · ${selectedColor}` : ''}
+                  </legend>
+                  <div className="flex flex-wrap gap-3">
+                    {colors.map((color) => (
+                      <button
+                        key={color.name}
+                        type="button"
+                        aria-label={`Pilih warna ${color.name}`}
+                        aria-pressed={selectedColor === color.name}
+                        onClick={() => {
+                          setSelectedColor(color.name)
+                          setActiveImageIndex(0)
+                        }}
+                        title={color.name}
+                        className={`h-10 w-10 rounded-full border-2 p-1 transition-transform hover:scale-105 ${selectedColor === color.name ? 'border-or ring-2 ring-or/30' : 'border-white/30'}`}
+                      >
+                        <span
+                          className="block h-full w-full rounded-full border border-black/20"
+                          style={{ backgroundColor: color.hex }}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
               )}
-              <p className="mt-3 text-xs text-gris-clair">
-                Stok tersedia: <span className={outOfStock ? 'text-red-400' : 'text-creme'}>{product.stock}</span>
-              </p>
-            </fieldset>
+              <fieldset>
+                <legend className="mb-3 text-xs uppercase tracking-[0.16em] text-creme">Pilih ukuran</legend>
+                {sizes.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {sizes.map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        aria-pressed={selectedSize === size}
+                        onClick={() => setSelectedSize(size)}
+                        className={`min-w-12 border px-4 py-3 text-sm transition-colors ${selectedSize === size ? 'border-or bg-or text-noir' : 'border-white/15 text-creme hover:border-or hover:text-or'}`}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="border border-or/20 bg-white/[0.03] px-4 py-3 text-xs leading-5 text-gris-clair">
+                    Pilihan ukuran belum tersedia. Silakan hubungi admin untuk memastikan ukuran produk.
+                  </p>
+                )}
+                <p className="mt-3 text-xs text-gris-clair">
+                  Stok tersedia: <span className={outOfStock ? 'text-red-400' : 'text-creme'}>{product.stock}</span>
+                </p>
+              </fieldset>
+            </div>
           )}
 
           <div className="mt-8 grid gap-3 sm:grid-cols-2">

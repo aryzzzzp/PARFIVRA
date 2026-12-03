@@ -10,6 +10,7 @@ export interface Product {
   audience?: 'men' | 'women' | 'unisex'
   category: string
   sizes?: string[] | null
+  colors?: ProductColor[] | null
   stock: number
   is_featured: boolean
   accord: string
@@ -17,11 +18,18 @@ export interface Product {
   created_at: string
 }
 
+export interface ProductColor {
+  name: string
+  hex: string
+  image_urls: string[]
+}
+
 export interface CartItem {
   id: string
   product: Product
   quantity: number
   selectedSize?: string
+  selectedColor?: string
 }
 
 export interface Order {

@@ -136,7 +136,7 @@ export default function AdminOrders() {
                   <p className="text-[10px] tracking-widest uppercase text-gris-clair mb-2">Item</p>
                   {selected.items?.map((item: any, i: number) => (
                     <div key={i} className="flex justify-between text-xs py-1 border-b border-or/5">
-                      <span className="text-blanc">{item.name}{item.size ? ` · Ukuran ${item.size}` : ''} x{item.quantity}</span>
+                      <span className="text-blanc">{item.name}{item.size ? ` · Ukuran ${item.size}` : ''}{item.color ? ` · Warna ${item.color}` : ''} x{item.quantity}</span>
                       <span className="text-or">{formatPrice(item.price * item.quantity)}</span>
                     </div>
                   ))}

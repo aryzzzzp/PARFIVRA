@@ -21,6 +21,7 @@ const EMPTY: ProductForm = {
   audience: 'unisex',
   category: 'Floral',
   sizes: [],
+  colors: [],
   stock: 0,
   is_featured: false,
   accord: '',
@@ -61,6 +62,11 @@ export default function AdminProducts() {
       audience: p.audience ?? 'unisex',
       image_url: p.image_url ?? '', image_urls: p.image_urls?.length ? [...p.image_urls] : (p.image_url ? [p.image_url] : []),
       category: p.category ?? 'Floral', sizes: getProductSizes(p), stock: p.stock ?? 0,
+      colors: (p.colors || []).map((color) => ({
+        name: color.name || '',
+        hex: color.hex || '#000000',
+        image_urls: [...(color.image_urls || [])],
+      })),
       is_featured: p.is_featured ?? false, accord: p.accord ?? '', size_ml: p.size_ml ?? 50,
     })
     setModal(true)
@@ -109,6 +115,58 @@ export default function AdminProducts() {
     })
   }
 
+  const uploadVariantImages = async (colorIndex: number, files: FileList | null) => {
+    if (!files?.length) return
+    const selectedFiles = Array.from(files)
+    if (selectedFiles.some((file) => !file.type.startsWith('image/'))) {
+      return toast.error('Pilih file gambar (JPG, PNG, WEBP, atau GIF).')
+    }
+    if (selectedFiles.some((file) => file.size > 5 * 1024 * 1024)) {
+      return toast.error('Ukuran setiap gambar maksimal 5 MB.')
+    }
+
+    setUploading(true)
+    try {
+      for (const file of selectedFiles) {
+        const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+        const path = `products/${crypto.randomUUID()}.${extension}`
+        const { error } = await supabase.storage.from('site-assets').upload(path, file, {
+          cacheControl: '3600',
+          contentType: file.type,
+        })
+        if (error) {
+          toast.error(`Gagal mengunggah gambar warna: ${error.message}`)
+          return
+        }
+        const { data } = supabase.storage.from('site-assets').getPublicUrl(path)
+        setForm((current) => ({
+          ...current,
+          image_urls: [...new Set([...(current.image_urls || []), data.publicUrl])],
+          image_url: current.image_url || data.publicUrl,
+          colors: (current.colors || []).map((color, index) =>
+            index === colorIndex
+              ? { ...color, image_urls: [...new Set([...color.image_urls, data.publicUrl])] }
+              : color
+          ),
+        }))
+      }
+      toast.success('Foto warna berhasil diunggah.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const removeVariantImage = (colorIndex: number, imageUrl: string) => {
+    setForm((current) => ({
+      ...current,
+      colors: (current.colors || []).map((color, index) =>
+        index === colorIndex
+          ? { ...color, image_urls: color.image_urls.filter((url) => url !== imageUrl) }
+          : color
+      ),
+    }))
+  }
+
   const save = async () => {
     const payload = {
       ...form,
@@ -119,6 +177,15 @@ export default function AdminProducts() {
       image_url: form.image_url.trim() || null,
       image_urls: form.image_urls,
       sizes: [...new Set((form.sizes || []).map((size) => size.trim()).filter(Boolean))],
+      colors: form.product_type === 'clothing'
+        ? (form.colors || [])
+          .map((color) => ({
+            name: color.name.trim(),
+            hex: color.hex || '#000000',
+            image_urls: [...new Set(color.image_urls || [])],
+          }))
+          .filter((color) => color.name)
+        : [],
     }
 
     if (!payload.name) return toast.error('Nama produk wajib diisi.')
@@ -345,6 +412,97 @@ export default function AdminProducts() {
                     className="input-dark"
                   />
                   <p className="mt-1 text-[10px] text-gris-clair">Pisahkan ukuran dengan koma. Pembeli akan memilih ukuran di halaman produk.</p>
+                </div>
+              )}
+
+              {form.product_type === 'clothing' && (
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <label className="text-[10px] tracking-widest uppercase text-gris-clair">Pilihan warna</label>
+                    <button
+                      type="button"
+                      onClick={() => setForm((current) => ({
+                        ...current,
+                        colors: [...(current.colors || []), { name: '', hex: '#000000', image_urls: [] }],
+                      }))}
+                      className="inline-flex items-center gap-1 text-xs text-or hover:text-creme"
+                    >
+                      <Plus size={13} /> Tambah warna
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    {(form.colors || []).map((color, colorIndex) => (
+                      <div key={colorIndex} className="border border-or/10 p-3">
+                        <div className="grid grid-cols-[52px_1fr_32px] gap-2">
+                          <input
+                            type="color"
+                            value={color.hex}
+                            onChange={(event) => setForm((current) => ({
+                              ...current,
+                              colors: (current.colors || []).map((item, index) =>
+                                index === colorIndex ? { ...item, hex: event.target.value } : item
+                              ),
+                            }))}
+                            className="h-10 w-full cursor-pointer border border-or/20 bg-noir p-1"
+                            aria-label={`Pilih kode warna ${color.name || colorIndex + 1}`}
+                          />
+                          <input
+                            type="text"
+                            value={color.name}
+                            onChange={(event) => setForm((current) => ({
+                              ...current,
+                              colors: (current.colors || []).map((item, index) =>
+                                index === colorIndex ? { ...item, name: event.target.value } : item
+                              ),
+                            }))}
+                            placeholder="Nama warna, mis. Hitam"
+                            className="input-dark"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setForm((current) => ({
+                              ...current,
+                              colors: (current.colors || []).filter((_, index) => index !== colorIndex),
+                            }))}
+                            aria-label={`Hapus warna ${color.name || colorIndex + 1}`}
+                            className="text-gris-clair hover:text-red-400"
+                          >
+                            <X size={15} />
+                          </button>
+                        </div>
+                        <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-or/20 px-3 py-2 text-[11px] text-gris-clair hover:border-or hover:text-or">
+                          <Upload size={13} />
+                          Unggah foto untuk {color.name.trim() || 'warna ini'}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            multiple
+                            onChange={(event) => { void uploadVariantImages(colorIndex, event.target.files); event.target.value = '' }}
+                            disabled={loading || uploading}
+                            className="sr-only"
+                          />
+                        </label>
+                        {color.image_urls.length > 0 && (
+                          <div className="mt-2 grid grid-cols-4 gap-2">
+                            {color.image_urls.map((imageUrl, imageIndex) => (
+                              <div key={imageUrl} className="relative h-20">
+                                <Image src={imageUrl} alt={`Foto ${color.name} ${imageIndex + 1}`} fill unoptimized sizes="80px" className="object-cover" />
+                                <button
+                                  type="button"
+                                  onClick={() => removeVariantImage(colorIndex, imageUrl)}
+                                  aria-label={`Hapus foto ${color.name || 'warna'}`}
+                                  className="absolute right-1 top-1 bg-noir/80 p-1 text-creme hover:text-red-400"
+                                >
+                                  <X size={11} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-[10px] text-gris-clair">Setiap warna dapat memiliki foto sendiri. Pelanggan akan menekan warna untuk mengganti foto produk.</p>
                 </div>
               )}
 

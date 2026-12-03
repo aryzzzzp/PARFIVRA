@@ -59,6 +59,7 @@ export default function CartPage() {
       id: item.product.id,
       quantity: item.quantity,
       size: item.selectedSize || null,
+      color: item.selectedColor || null,
     }))
 
     const { data: orderId, error } = await supabase.rpc('place_order', {
@@ -83,7 +84,7 @@ export default function CartPage() {
     }
 
     const lines = items.map(
-      (i) => `• ${i.product.product_type === 'clothing' ? '[PAKAIAN]' : '[PARFUM]'} ${i.product.name}${i.selectedSize ? ` (Ukuran ${i.selectedSize})` : i.product.product_type === 'clothing' ? '' : ` (${i.product.size_ml}ml)`} x${i.quantity} = ${formatPrice(i.product.price * i.quantity)}`
+      (i) => `• ${i.product.product_type === 'clothing' ? '[PAKAIAN]' : '[PARFUM]'} ${i.product.name}${i.selectedSize ? ` (Ukuran ${i.selectedSize})` : ''}${i.selectedColor ? ` (Warna ${i.selectedColor})` : ''}${i.product.product_type === 'perfume' ? ` (${i.product.size_ml}ml)` : ''} x${i.quantity} = ${formatPrice(i.product.price * i.quantity)}`
     )
     const paymentLabel = PAYMENT_METHODS.find((method) => method.id === paymentMethod)?.label || 'Transfer bank'
     const paymentInstructions = paymentMethod === 'bank_transfer'
@@ -183,7 +184,7 @@ export default function CartPage() {
               <div className="space-y-3 border-b border-or/10 pb-6">
                 {items.map((i) => (
                   <div key={i.id} className="flex justify-between text-sm">
-                    <span className="text-gris-clair">{i.product.name}{i.selectedSize ? ` · ${i.selectedSize}` : ''} x{i.quantity}</span>
+                    <span className="text-gris-clair">{i.product.name}{i.selectedSize ? ` · ${i.selectedSize}` : ''}{i.selectedColor ? ` · ${i.selectedColor}` : ''} x{i.quantity}</span>
                     <span className="text-creme">{formatPrice(i.product.price * i.quantity)}</span>
                   </div>
                 ))}
