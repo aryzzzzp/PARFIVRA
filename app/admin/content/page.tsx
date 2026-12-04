@@ -56,12 +56,12 @@ export default function AdminContentPage() {
     if (error) return toast.error(error.code === '42P01' ? 'Tabel konten belum tersedia. Jalankan pembaruan schema.sql di Supabase.' : `Gagal menyimpan: ${error.message}`)
     toast.success(`Konten ${slug === 'home' ? 'Beranda' : 'Tentang Kami'} diperbarui.`)
   }
-  const saveMaintenance = async () => {
+  const persistMaintenance = async (settings: MaintenanceSettings) => {
     setMaintenanceSaving(true)
     const { error } = await supabase.from('site_settings').upsert({
       id: 'site',
-      maintenance_enabled: maintenance.enabled,
-      maintenance_message: maintenance.message.trim() || defaultMaintenanceMessage,
+      maintenance_enabled: settings.enabled,
+      maintenance_message: settings.message.trim() || defaultMaintenanceMessage,
       updated_at: new Date().toISOString(),
     })
     setMaintenanceSaving(false)
@@ -69,9 +69,19 @@ export default function AdminContentPage() {
       toast.error(error.code === '42P01'
         ? 'Fitur maintenance belum tersedia. Jalankan supabase/add_site_maintenance.sql di Supabase SQL Editor.'
         : `Pengaturan maintenance gagal disimpan: ${error.message}`)
-      return
+      return false
     }
-    toast.success(maintenance.enabled ? 'Mode maintenance diaktifkan.' : 'Mode maintenance dinonaktifkan.')
+    setMaintenance({ ...settings, message: settings.message.trim() || defaultMaintenanceMessage })
+    return true
+  }
+  const toggleMaintenance = async () => {
+    const updated = { ...maintenance, enabled: !maintenance.enabled }
+    if (await persistMaintenance(updated)) {
+      toast.success(updated.enabled ? 'Mode maintenance diaktifkan.' : 'Mode maintenance dinonaktifkan.')
+    }
+  }
+  const saveMaintenance = async () => {
+    if (await persistMaintenance(maintenance)) toast.success('Pengaturan maintenance berhasil disimpan.')
   }
   const setHomeValue = (key: keyof HomeContent, value: string) => setHome((current) => ({ ...current, [key]: value }))
   const setAboutValue = (key: keyof AboutContent, value: string) => setAbout((current) => ({ ...current, [key]: value }))
@@ -126,15 +136,16 @@ export default function AdminContentPage() {
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#eef0f3] bg-[#fbfbfc] p-4">
               <div>
                 <p className="text-sm font-medium text-[#303746]">{maintenance.enabled ? 'Maintenance aktif' : 'Situs online'}</p>
-                <p className="mt-1 text-xs text-[#8a92a0]">Panel admin dan halaman login tetap dapat diakses.</p>
+                <p className="mt-1 text-xs text-[#8a92a0]">Sakelar langsung disimpan. Panel admin dan halaman login tetap dapat diakses.</p>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={maintenance.enabled}
-                onClick={() => setMaintenance((current) => ({ ...current, enabled: !current.enabled }))}
+                onClick={toggleMaintenance}
+                disabled={maintenanceSaving}
                 className={`relative h-7 w-12 rounded-full transition-colors ${maintenance.enabled ? 'bg-[#8b6a24]' : 'bg-[#cbd0d8]'}`}
-                aria-label="Aktifkan mode maintenance"
+                aria-label={maintenance.enabled ? 'Nonaktifkan mode maintenance' : 'Aktifkan mode maintenance'}
               >
                 <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${maintenance.enabled ? 'translate-x-6' : 'translate-x-1'}`} />
               </button>
@@ -145,6 +156,7 @@ export default function AdminContentPage() {
                 id="maintenance-message"
                 rows={3}
                 value={maintenance.message}
+                disabled={maintenanceSaving}
                 onChange={(event) => setMaintenance((current) => ({ ...current, message: event.target.value }))}
                 className="input-dark resize-y rounded-lg"
               />
@@ -155,7 +167,7 @@ export default function AdminContentPage() {
       {!maintenanceLoadError && (
         <div className="flex justify-end border-t border-[#eef0f3] bg-[#fbfbfc] px-5 py-4 md:px-7">
           <button onClick={saveMaintenance} disabled={maintenanceSaving} className="inline-flex items-center gap-2 rounded-lg bg-[#8b6a24] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#74571d] disabled:opacity-50">
-            <Save size={14} /> {maintenanceSaving ? 'Menyimpan…' : 'Simpan pengaturan maintenance'}
+            <Save size={14} /> {maintenanceSaving ? 'Menyimpan…' : 'Simpan pesan maintenance'}
           </button>
         </div>
       )}
