@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
+import ScrollReveal from '@/components/ui/ScrollReveal'
 import { getSiteContent, defaultHomeContent } from '@/lib/site-content'
 
 export const dynamic = 'force-dynamic'
@@ -45,28 +46,32 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="atelier-world" id="philosophy">
-          <div className="atelier-philosophy-image atelier-philosophy-detail" role="img" aria-label="Detail material busana Clotch" />
-          <div className="atelier-philosophy-copy">
-            <p className="atelier-eyebrow"><span /> OUR PHILOSOPHY</p>
-            <h2>Minimal in design.<br /><em>Maximal in impact.</em></h2>
-            <p>Parfivra × Clotch is more than fragrance and fashion — it is a statement of identity, crafted for those who lead with quiet confidence.</p>
-            <Link href="/about" className="atelier-text-link">Discover our story <span>⟶</span></Link>
-          </div>
-          <div className="atelier-philosophy-image atelier-philosophy-portrait" role="img" aria-label="Siluet editorial koleksi Clotch" />
-        </section>
+        <ScrollReveal>
+          <section className="atelier-world" id="philosophy">
+            <div className="atelier-philosophy-image atelier-philosophy-detail" role="img" aria-label="Detail material busana Clotch" />
+            <div className="atelier-philosophy-copy">
+              <p className="atelier-eyebrow"><span /> OUR PHILOSOPHY</p>
+              <h2>Minimal in design.<br /><em>Maximal in impact.</em></h2>
+              <p>Parfivra × Clotch is more than fragrance and fashion — it is a statement of identity, crafted for those who lead with quiet confidence.</p>
+              <Link href="/about" className="atelier-text-link">Discover our story <span>⟶</span></Link>
+            </div>
+            <div className="atelier-philosophy-image atelier-philosophy-portrait" role="img" aria-label="Siluet editorial koleksi Clotch" />
+          </section>
+        </ScrollReveal>
 
         <MarqueeDivider labels={topTickerLabels} />
 
-        <section className="atelier-manifesto">
-          <div className="atelier-manifesto-image" role="img" aria-label="A quiet luxury wardrobe in warm natural light" />
-          <div className="atelier-manifesto-copy">
-            <p className="atelier-eyebrow"><span /> CLOTCH × PARFIVRA</p>
-            <h2>Not just what<br />you wear.<br /><em>How you stay.</em></h2>
-            <p>Mulai dari potongan esensial Clotch hingga aroma Parfivra, setiap detail dirancang untuk menemani harimu—dan tinggal dalam ingatan.</p>
-            <Link href="/about" className="atelier-text-link">Temukan cerita kami <span>⟶</span></Link>
-          </div>
-        </section>
+        <ScrollReveal>
+          <section className="atelier-manifesto">
+            <div className="atelier-manifesto-image" role="img" aria-label="A quiet luxury wardrobe in warm natural light" />
+            <div className="atelier-manifesto-copy">
+              <p className="atelier-eyebrow"><span /> CLOTCH × PARFIVRA</p>
+              <h2>Not just what<br />you wear.<br /><em>How you stay.</em></h2>
+              <p>Mulai dari potongan esensial Clotch hingga aroma Parfivra, setiap detail dirancang untuk menemani harimu—dan tinggal dalam ingatan.</p>
+              <Link href="/about" className="atelier-text-link">Temukan cerita kami <span>⟶</span></Link>
+            </div>
+          </section>
+        </ScrollReveal>
       </main>
       <MarqueeDivider labels={bottomTickerLabels} />
       <Footer />

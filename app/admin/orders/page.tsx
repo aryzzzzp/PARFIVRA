@@ -29,6 +29,7 @@ export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([])
   const [selected, setSelected] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const supabase = useMemo(() => createClient(), [])
 
   const load = useCallback(async () => {
@@ -55,6 +56,23 @@ export default function AdminOrders() {
     }
     setOrders((current) => current.map((order) => order.id === id ? { ...order, status } : order))
     if (selected?.id === id) setSelected({ ...selected, status })
+  }
+
+  const deleteOrder = async (order: Order) => {
+    if (!window.confirm(`Hapus pesanan dari ${order.shipping_name}? Tindakan ini tidak dapat dibatalkan.`)) return
+
+    setDeletingId(order.id)
+    const { error } = await supabase.from('orders').delete().eq('id', order.id)
+    setDeletingId(null)
+
+    if (error) {
+      toast.error(`Pesanan tidak dapat dihapus: ${error.message}`)
+      return
+    }
+
+    setOrders((current) => current.filter((item) => item.id !== order.id))
+    if (selected?.id === order.id) setSelected(null)
+    toast.success('Pesanan berhasil dihapus')
   }
 
   return (
@@ -98,11 +116,10 @@ export default function AdminOrders() {
                         {order.status}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                       <select
                         value={order.status}
                         onChange={(e) => { e.stopPropagation(); updateStatus(order.id, e.target.value) }}
-                        onClick={(e) => e.stopPropagation()}
                         className="bg-noir border border-or/20 text-gris-clair text-xs px-2 py-1"
                       >
                         <option value="pending">Pending</option>
@@ -111,6 +128,15 @@ export default function AdminOrders() {
                         <option value="delivered">Delivered</option>
                         <option value="cancelled">Cancelled</option>
                       </select>
+                      <button
+                        type="button"
+                        onClick={() => deleteOrder(order)}
+                        disabled={deletingId === order.id}
+                        className="ml-2 border border-red-400/30 px-2 py-1 text-xs text-red-400 transition-colors hover:bg-red-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+                        aria-label={`Hapus pesanan dari ${order.shipping_name}`}
+                      >
+                        {deletingId === order.id ? 'Menghapus...' : 'Hapus'}
+                      </button>
                     </td>
                   </tr>
                 ))}

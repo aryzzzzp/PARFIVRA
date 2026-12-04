@@ -4,9 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase'
 import { AboutContent, defaultAboutContent, defaultHomeContent, HomeContent } from '@/lib/site-content-defaults'
-import { FileText, Globe2, ImagePlus, Save } from 'lucide-react'
+import { FileText, Globe2, ImagePlus, Save, Wrench } from 'lucide-react'
 
 type PageKey = 'home' | 'about'
+type MaintenanceSettings = { enabled: boolean; message: string }
+
+const defaultMaintenanceMessage = 'Kami sedang melakukan perawatan agar pengalaman berbelanja Anda semakin baik. Silakan kembali beberapa saat lagi.'
 
 function Field({ label, value, onChange, multiline = false, hint }: { label: string; value: string; onChange: (value: string) => void; multiline?: boolean; hint?: string }) {
   return <div><label className="mb-2 block text-xs font-medium text-[#555f70]">{label}</label>{multiline ? <textarea rows={5} value={value} onChange={(e) => onChange(e.target.value)} className="input-dark resize-y rounded-lg" /> : <input value={value} onChange={(e) => onChange(e.target.value)} className="input-dark rounded-lg" />}{hint && <p className="mt-2 text-xs text-[#8a92a0]">{hint}</p>}</div>
@@ -19,6 +22,9 @@ export default function AdminContentPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState<PageKey | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [maintenance, setMaintenance] = useState<MaintenanceSettings>({ enabled: false, message: defaultMaintenanceMessage })
+  const [maintenanceSaving, setMaintenanceSaving] = useState(false)
+  const [maintenanceLoadError, setMaintenanceLoadError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('site_pages').select('slug, content').in('slug', ['home', 'about'])
@@ -26,6 +32,18 @@ export default function AdminContentPage() {
     for (const page of data || []) {
       if (page.slug === 'home') setHome({ ...defaultHomeContent, ...(page.content as Partial<HomeContent>) })
       if (page.slug === 'about') setAbout({ ...defaultAboutContent, ...(page.content as Partial<AboutContent>) })
+    }
+    const { data: settings, error: settingsError } = await supabase
+      .from('site_settings')
+      .select('maintenance_enabled, maintenance_message')
+      .eq('id', 'site')
+      .maybeSingle()
+    if (settingsError) {
+      const migration = 'Jalankan supabase/add_site_maintenance.sql di Supabase SQL Editor.'
+      setMaintenanceLoadError(settingsError.code === '42P01' ? migration : settingsError.message)
+      if (settingsError.code !== '42P01') toast.error(`Pengaturan maintenance tidak dapat dimuat: ${settingsError.message}`)
+    } else if (settings) {
+      setMaintenance({ enabled: settings.maintenance_enabled, message: settings.maintenance_message })
     }
     setLoading(false)
   }, [supabase])
@@ -37,6 +55,23 @@ export default function AdminContentPage() {
     setSaving(null)
     if (error) return toast.error(error.code === '42P01' ? 'Tabel konten belum tersedia. Jalankan pembaruan schema.sql di Supabase.' : `Gagal menyimpan: ${error.message}`)
     toast.success(`Konten ${slug === 'home' ? 'Beranda' : 'Tentang Kami'} diperbarui.`)
+  }
+  const saveMaintenance = async () => {
+    setMaintenanceSaving(true)
+    const { error } = await supabase.from('site_settings').upsert({
+      id: 'site',
+      maintenance_enabled: maintenance.enabled,
+      maintenance_message: maintenance.message.trim() || defaultMaintenanceMessage,
+      updated_at: new Date().toISOString(),
+    })
+    setMaintenanceSaving(false)
+    if (error) {
+      toast.error(error.code === '42P01'
+        ? 'Fitur maintenance belum tersedia. Jalankan supabase/add_site_maintenance.sql di Supabase SQL Editor.'
+        : `Pengaturan maintenance gagal disimpan: ${error.message}`)
+      return
+    }
+    toast.success(maintenance.enabled ? 'Mode maintenance diaktifkan.' : 'Mode maintenance dinonaktifkan.')
   }
   const setHomeValue = (key: keyof HomeContent, value: string) => setHome((current) => ({ ...current, [key]: value }))
   const setAboutValue = (key: keyof AboutContent, value: string) => setAbout((current) => ({ ...current, [key]: value }))
@@ -77,6 +112,54 @@ export default function AdminContentPage() {
         <Globe2 size={15} className="text-[#8b6a24]" /> Beranda & Tentang Kami
       </div>
     </div>
+
+    <section className={`${sectionClass} mb-6`}>
+      <div className={sectionHeaderClass}>
+        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#f7f3e9] text-[#8b6a24]"><Wrench size={18} /></span>
+        <div><h2 className="text-base font-semibold text-[#303746]">Mode maintenance</h2><p className="mt-1 text-xs text-[#8a92a0]">Tutup sementara halaman publik saat situs sedang diperbaiki.</p></div>
+      </div>
+      <div className="grid gap-5 p-5 md:p-7">
+        {maintenanceLoadError ? (
+          <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{maintenanceLoadError}</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#eef0f3] bg-[#fbfbfc] p-4">
+              <div>
+                <p className="text-sm font-medium text-[#303746]">{maintenance.enabled ? 'Maintenance aktif' : 'Situs online'}</p>
+                <p className="mt-1 text-xs text-[#8a92a0]">Panel admin dan halaman login tetap dapat diakses.</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={maintenance.enabled}
+                onClick={() => setMaintenance((current) => ({ ...current, enabled: !current.enabled }))}
+                className={`relative h-7 w-12 rounded-full transition-colors ${maintenance.enabled ? 'bg-[#8b6a24]' : 'bg-[#cbd0d8]'}`}
+                aria-label="Aktifkan mode maintenance"
+              >
+                <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${maintenance.enabled ? 'translate-x-6' : 'translate-x-1'}`} />
+              </button>
+            </div>
+            <div>
+              <label htmlFor="maintenance-message" className="mb-2 block text-xs font-medium text-[#555f70]">Pesan untuk pengunjung</label>
+              <textarea
+                id="maintenance-message"
+                rows={3}
+                value={maintenance.message}
+                onChange={(event) => setMaintenance((current) => ({ ...current, message: event.target.value }))}
+                className="input-dark resize-y rounded-lg"
+              />
+            </div>
+          </>
+        )}
+      </div>
+      {!maintenanceLoadError && (
+        <div className="flex justify-end border-t border-[#eef0f3] bg-[#fbfbfc] px-5 py-4 md:px-7">
+          <button onClick={saveMaintenance} disabled={maintenanceSaving} className="inline-flex items-center gap-2 rounded-lg bg-[#8b6a24] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#74571d] disabled:opacity-50">
+            <Save size={14} /> {maintenanceSaving ? 'Menyimpan…' : 'Simpan pengaturan maintenance'}
+          </button>
+        </div>
+      )}
+    </section>
 
     <section className={`${sectionClass} mb-6`}>
       <div className={sectionHeaderClass}>
