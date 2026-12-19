@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
+import { getSafeReturnPath } from '@/lib/navigation'
 import toast from 'react-hot-toast'
 import { Eye, EyeOff } from 'lucide-react'
 
@@ -12,8 +13,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [returnPath, setReturnPath] = useState<string | null>(null)
   const router = useRouter()
   const supabase = createClient()
+
+  useEffect(() => {
+    setReturnPath(getSafeReturnPath(new URLSearchParams(window.location.search).get('next')))
+  }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -24,7 +30,7 @@ export default function LoginPage() {
         toast.error('Email atau password salah')
       } else {
         toast.success('Selamat datang kembali!')
-        router.push('/')
+        router.push(returnPath || '/')
       }
     } catch (error) {
       console.error('Gagal menghubungi Supabase saat masuk:', error)
@@ -88,7 +94,10 @@ export default function LoginPage() {
 
           <p className="text-center text-xs text-gris-clair pt-2">
             Belum punya akun?{' '}
-            <Link href="/auth/register" className="text-or hover:text-or-pale underline underline-offset-4">
+            <Link
+              href={returnPath ? `/auth/register?next=${encodeURIComponent(returnPath)}` : '/auth/register'}
+              className="text-or hover:text-or-pale underline underline-offset-4"
+            >
               Daftar sekarang
             </Link>
           </p>

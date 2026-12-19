@@ -2,13 +2,21 @@
 
 import Link from 'next/link'
 import { useMemo, useState, useEffect } from 'react'
-import { ShoppingBag, Menu, X, LogOut, Search, UserRound } from 'lucide-react'
+import { ShoppingBag, Menu, X, LogOut, Search, UserRound, ChevronLeft } from 'lucide-react'
 import { useCartStore } from '@/hooks/useCart'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 
-export default function Navbar({ variant = 'dark' }: { variant?: 'dark' | 'light' }) {
+export default function Navbar({
+  variant = 'dark',
+  mobileBackHref = '/',
+  mobileBackLabel = 'Beranda',
+}: {
+  variant?: 'dark' | 'light'
+  mobileBackHref?: string
+  mobileBackLabel?: string
+}) {
   const [open, setOpen] = useState(false)
   const [collectionOpen, setCollectionOpen] = useState(false)
   const [mobileCollectionOpen, setMobileCollectionOpen] = useState(false)
@@ -80,7 +88,13 @@ export default function Navbar({ variant = 'dark' }: { variant?: 'dark' | 'light
   }, [])
 
   const logout = async () => {
-    await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut()
+    if (error) {
+      console.error('Gagal keluar dari akun:', error.message)
+      toast.error('Tidak dapat keluar dari akun. Coba lagi.')
+      return
+    }
+    setUser(null)
     router.push('/')
   }
 
@@ -94,20 +108,32 @@ export default function Navbar({ variant = 'dark' }: { variant?: 'dark' | 'light
 
   return (
     <nav
-      className={`atelier-nav fixed top-0 w-full z-50 transition-all duration-300 ${navBackground}`}
+      className={`atelier-nav fixed top-0 w-full z-50 transition-all duration-300 ${navBackground} ${isLight ? 'shop-nav' : ''}`}
       onMouseLeave={() => setCollectionOpen(false)}
       onKeyDown={(event) => {
         if (event.key === 'Escape') setCollectionOpen(false)
       }}
     >
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+        {isLight && (
+          <>
+            <Link href="/" aria-label="Kembali ke beranda" className="shop-nav-home">
+              <ChevronLeft size={16} aria-hidden="true" />
+              <span>Beranda</span>
+            </Link>
+            <Link href={mobileBackHref} aria-label={`Kembali ke ${mobileBackLabel.toLocaleLowerCase('id')}`} className="shop-mobile-back md:hidden">
+              <ChevronLeft size={22} aria-hidden="true" />
+              <span>{mobileBackLabel}</span>
+            </Link>
+          </>
+        )}
         {/* Logo */}
         <Link href="/" aria-label="Parfivra × Clotch, beranda" className={`atelier-brand font-display text-2xl font-light tracking-[0.2em] uppercase ${isLight ? 'text-[#17352f]' : 'text-or'}`}>
           <span>Parfivra</span><small className={isLight ? 'text-[#8b6a45]' : 'text-gris-clair'}>× Clotch · Wear the Essence</small>
         </Link>
 
         {/* Desktop links */}
-        <ul className="hidden md:flex gap-10 list-none">
+        <ul className={`hidden md:flex gap-10 list-none ${isLight ? 'shop-desktop-links' : ''}`}>
           {[
             { label: 'Home', href: '/' },
             { label: 'Collection', href: '/shop/catalog', menu: true },
@@ -147,19 +173,28 @@ export default function Navbar({ variant = 'dark' }: { variant?: 'dark' | 'light
                   Dashboard
                 </Link>
               )}
+              {!isLight && (
+                <Link href="/account" aria-label="Akun saya" title="Akun saya" className={`hidden md:block ${mutedText} ${hoverText} transition-colors`}>
+                  <UserRound size={16} />
+                </Link>
+              )}
               <button onClick={logout} className={`hidden md:block ${mutedText} ${hoverText} transition-colors`}>
                 <LogOut size={16} />
               </button>
             </>
           ) : (
-            <Link href="/auth/login" aria-label="Masuk ke akun" title="Akun" className={`hidden md:block ${mutedText} ${hoverText} transition-colors`}>
-              <UserRound size={16} />
-            </Link>
+            !isLight && (
+              <Link href="/account" aria-label="Akun saya" title="Akun saya" className={`hidden md:block ${mutedText} ${hoverText} transition-colors`}>
+                <UserRound size={16} />
+              </Link>
+            )
           )}
 
-          <Link href="/shop/catalog" aria-label="Cari koleksi" title="Cari koleksi" className={`hidden md:block ${mainText} ${hoverText} transition-colors`}>
-            <Search size={16} />
-          </Link>
+          {!isLight && (
+            <Link href="/shop/catalog" aria-label="Cari koleksi" title="Cari koleksi" className={`hidden md:block ${mainText} ${hoverText} transition-colors`}>
+              <Search size={16} />
+            </Link>
+          )}
 
           <Link href="/shop/cart" className={`relative ${mainText} ${hoverText} transition-colors`}>
             <ShoppingBag size={20} />
@@ -170,9 +205,15 @@ export default function Navbar({ variant = 'dark' }: { variant?: 'dark' | 'light
             )}
           </Link>
 
-          <button className={`md:hidden ${mainText}`} aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? <X size={20} /> : <Menu size={20} />}
-          </button>
+          {isLight ? (
+            <Link href="/account" aria-label="Akun saya" title="Akun saya" className="shop-account-link">
+              <UserRound size={19} />
+            </Link>
+          ) : (
+            <button className={`md:hidden ${mainText}`} aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          )}
         </div>
       </div>
 
@@ -240,13 +281,14 @@ export default function Navbar({ variant = 'dark' }: { variant?: 'dark' | 'light
           <Link href="/shop/cart" className={`text-sm tracking-widest uppercase ${mutedText} ${hoverText}`} onClick={() => setOpen(false)}>Keranjang ({count})</Link>
           {user ? (
             <>
+              <Link href="/account" className={`text-sm tracking-widest uppercase ${mutedText} ${hoverText}`} onClick={() => setOpen(false)}>Akun Saya</Link>
               {user.role === 'admin' && (
                 <Link href="/admin" className={`text-sm tracking-widest uppercase ${mutedText} ${hoverText}`} onClick={() => setOpen(false)}>Dashboard</Link>
               )}
               <button onClick={logout} className={`text-left text-sm tracking-widest uppercase ${mutedText} ${hoverText}`}>Keluar</button>
             </>
           ) : (
-            <Link href="/auth/login" className={`text-sm tracking-widest uppercase ${mutedText} ${hoverText}`} onClick={() => setOpen(false)}>Masuk</Link>
+            <Link href="/account" className={`text-sm tracking-widest uppercase ${mutedText} ${hoverText}`} onClick={() => setOpen(false)}>Akun Saya</Link>
           )}
         </div>
       )}

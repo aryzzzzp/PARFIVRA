@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
+import { getSafeReturnPath } from '@/lib/navigation'
 import toast from 'react-hot-toast'
 
 export default function RegisterPage() {
@@ -11,8 +12,13 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [returnPath, setReturnPath] = useState<string | null>(null)
   const router = useRouter()
   const supabase = createClient()
+
+  useEffect(() => {
+    setReturnPath(getSafeReturnPath(new URLSearchParams(window.location.search).get('next')))
+  }, [])
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -31,7 +37,7 @@ export default function RegisterPage() {
         toast.error(error.message)
       } else {
         toast.success('Akun dibuat! Silakan cek email untuk verifikasi.')
-        router.push('/auth/login')
+        router.push(returnPath ? `/auth/login?next=${encodeURIComponent(returnPath)}` : '/auth/login')
       }
     } catch (error) {
       console.error('Gagal menghubungi Supabase saat mendaftar:', error)
@@ -98,11 +104,18 @@ export default function RegisterPage() {
 
           <p className="text-center text-xs text-gris-clair pt-2">
             Sudah punya akun?{' '}
-            <Link href="/auth/login" className="text-or hover:text-or-pale underline underline-offset-4">
+            <Link
+              href={returnPath ? `/auth/login?next=${encodeURIComponent(returnPath)}` : '/auth/login'}
+              className="text-or hover:text-or-pale underline underline-offset-4"
+            >
               Masuk
             </Link>
           </p>
         </form>
+
+        <p className="text-center text-xs text-gris-clair mt-6">
+          <Link href="/" className="hover:text-or transition-colors">← Kembali ke beranda</Link>
+        </p>
       </div>
     </div>
   )

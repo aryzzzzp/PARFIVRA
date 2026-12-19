@@ -57,6 +57,27 @@ create table public.products (
   created_at timestamptz default now()
 );
 
+-- PRODUCT REVIEWS
+create table public.product_reviews (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  reviewer_name text not null default 'Pelanggan',
+  rating smallint not null check (rating between 1 and 5),
+  comment text check (comment is null or char_length(comment) <= 1000),
+  created_at timestamptz not null default now(),
+  unique (product_id, user_id)
+);
+
+-- PRODUCT WISHLISTS
+create table public.product_wishlists (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  product_id uuid not null references public.products(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (user_id, product_id)
+);
+
 -- ORDERS
 create table public.orders (
   id uuid default gen_random_uuid() primary key,
@@ -157,6 +178,8 @@ create table public.site_pages (
 
 alter table public.profiles enable row level security;
 alter table public.products enable row level security;
+alter table public.product_reviews enable row level security;
+alter table public.product_wishlists enable row level security;
 alter table public.orders enable row level security;
 alter table public.site_pages enable row level security;
 
@@ -178,6 +201,32 @@ create policy "Admins manage products"
   on public.products for all
   using (public.is_admin())
   with check (public.is_admin());
+
+-- Product reviews
+create policy "Product reviews readable by all"
+  on public.product_reviews for select using (true);
+
+create policy "Authenticated users create own product reviews"
+  on public.product_reviews for insert
+  with check (auth.uid() = user_id);
+
+grant select on public.product_reviews to anon, authenticated;
+grant insert on public.product_reviews to authenticated;
+
+-- Product wishlists
+create policy "Users read own product wishlist"
+  on public.product_wishlists for select
+  using (auth.uid() = user_id);
+
+create policy "Users add to own product wishlist"
+  on public.product_wishlists for insert
+  with check (auth.uid() = user_id);
+
+create policy "Users remove from own product wishlist"
+  on public.product_wishlists for delete
+  using (auth.uid() = user_id);
+
+grant select, insert, delete on public.product_wishlists to authenticated;
 
 -- Orders
 create policy "Users read own orders"

@@ -51,6 +51,12 @@ export default async function AdminLayout({
             </Link>
           ))}
         </nav>
+        <div className="border-t border-[#eef0f3] p-3 md:hidden">
+          <Link href="/" className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium text-[#687181] transition-colors hover:bg-[#f5f6f8] hover:text-[#8b6a24]">
+            <ArrowLeft size={15} />
+            Kembali ke situs
+          </Link>
+        </div>
         <div className="hidden border-t border-[#eef0f3] p-4 md:block">
           <div className="mb-3 truncate px-3 text-xs text-[#8a92a0]" title={user.email || ''}>{user.email}</div>
           <Link href="/" className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium text-[#687181] transition-colors hover:bg-[#f5f6f8] hover:text-[#8b6a24]">

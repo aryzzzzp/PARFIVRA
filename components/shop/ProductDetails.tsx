@@ -2,18 +2,61 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useState } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, MessageCircle, ShoppingBag } from 'lucide-react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import {
+  ArrowLeft,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  MessageCircle,
+  Minus,
+  Plus,
+  Ruler,
+  Search,
+  ShoppingBag,
+  X,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Product } from '@/types'
 import { useCartStore } from '@/hooks/useCart'
 import { formatPrice } from '@/lib/utils'
 import { getProductSizes } from '@/lib/product-sizes'
+import ProductCard from '@/components/shop/ProductCard'
+import ProductReviews from '@/components/shop/ProductReviews'
+import WishlistToggle from '@/components/account/WishlistToggle'
 
-export default function ProductDetails({ product }: { product: Product }) {
+type IndonesiaRegion = { code: string; name: string }
+type ShippingLocation = {
+  province: IndonesiaRegion
+  regency: IndonesiaRegion
+  district: IndonesiaRegion
+}
+
+export default function ProductDetails({
+  product,
+  recommendations,
+}: {
+  product: Product
+  recommendations: Product[]
+}) {
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [selectedSize, setSelectedSize] = useState('')
   const [selectedColor, setSelectedColor] = useState('')
+  const [quantity, setQuantity] = useState(1)
+  const [addedToCart, setAddedToCart] = useState(false)
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false)
+  const [shippingDialogOpen, setShippingDialogOpen] = useState(false)
+  const [regionSearch, setRegionSearch] = useState('')
+  const [selectedProvince, setSelectedProvince] = useState<IndonesiaRegion | null>(null)
+  const [selectedRegency, setSelectedRegency] = useState<IndonesiaRegion | null>(null)
+  const [selectedDistrict, setSelectedDistrict] = useState<IndonesiaRegion | null>(null)
+  const [regions, setRegions] = useState<IndonesiaRegion[]>([])
+  const [regionsLoading, setRegionsLoading] = useState(false)
+  const [regionsError, setRegionsError] = useState('')
+  const [regionsReload, setRegionsReload] = useState(0)
+  const [shippingLocation, setShippingLocation] = useState<ShippingLocation | null>(null)
+  const imageTouchStartX = useRef<number | null>(null)
   const addItem = useCartStore((state) => state.addItem)
   const colors = product.colors || []
   const activeVariant = colors.find((color) => color.name === selectedColor)
@@ -22,6 +65,7 @@ export default function ProductDetails({ product }: { product: Product }) {
     product.image_url || product.img,
   ].filter((image): image is string => Boolean(image))))
   const selectedImage = productImages[activeImageIndex]
+  const imageCount = Math.max(productImages.length, 1)
   const isClothing = product.product_type === 'clothing'
   const sizes = getProductSizes(product)
   const outOfStock = product.stock <= 0
@@ -29,20 +73,98 @@ export default function ProductDetails({ product }: { product: Product }) {
   const collectionAudience = isClothing && product.audience ? `&audience=${product.audience}` : ''
   const collectionHref = `/shop/catalog?type=${product.product_type}${collectionAudience}`
   const waNumber = process.env.NEXT_PUBLIC_WA_NUMBER || '6282247484376'
+  const regionLevel = !selectedProvince ? 'provinces' : selectedRegency ? 'districts' : 'regencies'
+  const regionCode = selectedRegency?.code || selectedProvince?.code
+  const filteredRegions = regions.filter((region) =>
+    region.name.toLocaleLowerCase('id').includes(regionSearch.trim().toLocaleLowerCase('id')),
+  )
 
-  const addToCart = (goToCart = false) => {
+  useEffect(() => {
+    if (!shippingDialogOpen) return
+
+    const controller = new AbortController()
+    let active = true
+    const loadRegions = async () => {
+      setRegionsLoading(true)
+      setRegionsError('')
+
+      const params = new URLSearchParams({ level: regionLevel })
+      if (regionCode) params.set('code', regionCode)
+
+      try {
+        const response = await fetch(`/api/indonesia-regions?${params}`, { signal: controller.signal })
+        const result = await response.json() as { data?: IndonesiaRegion[]; error?: string }
+        if (!response.ok) throw new Error(result.error || 'Gagal memuat daftar wilayah.')
+        if (!Array.isArray(result.data)) throw new Error('Format data wilayah tidak valid.')
+        if (active) setRegions(result.data)
+      } catch (error) {
+        if (controller.signal.aborted) return
+        console.error('Gagal memuat daftar wilayah:', error)
+        if (active) {
+          setRegions([])
+          setRegionsError('Daftar wilayah belum dapat dimuat. Periksa koneksi lalu coba lagi.')
+        }
+      } finally {
+        if (active) setRegionsLoading(false)
+      }
+    }
+
+    void loadRegions()
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [regionCode, regionLevel, regionsReload, shippingDialogOpen])
+
+  useEffect(() => {
+    if (!addedToCart && !sizeGuideOpen && !shippingDialogOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAddedToCart(false)
+        setSizeGuideOpen(false)
+        setShippingDialogOpen(false)
+      }
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [addedToCart, shippingDialogOpen, sizeGuideOpen])
+
+  const addToCart = () => {
     if (needsSize) {
       toast.error('Pilih ukuran terlebih dahulu.')
       return
     }
 
-    if (!addItem(isClothing ? { ...product, sizes } : product, selectedSize || undefined, selectedColor || undefined)) {
+    if (!addItem(
+      isClothing ? { ...product, sizes } : product,
+      selectedSize || undefined,
+      selectedColor || undefined,
+      quantity,
+    )) {
       toast.error(outOfStock ? 'Produk sedang habis.' : 'Stok produk tidak mencukupi.')
       return
     }
 
-    toast.success(`${product.name}${selectedSize ? ` · ukuran ${selectedSize}` : ''}${selectedColor ? ` · warna ${selectedColor}` : ''} ditambahkan ke keranjang.`)
-    if (goToCart) window.location.assign('/shop/cart')
+    setAddedToCart(true)
+  }
+
+  const buyNow = () => {
+    if (needsSize) {
+      toast.error('Pilih ukuran terlebih dahulu.')
+      return
+    }
+
+    if (!addItem(
+      isClothing ? { ...product, sizes } : product,
+      selectedSize || undefined,
+      selectedColor || undefined,
+      quantity,
+    )) {
+      toast.error(outOfStock ? 'Produk sedang habis.' : 'Stok produk tidak mencukupi.')
+      return
+    }
+
+    window.location.assign('/shop/cart')
   }
 
   const askOnWhatsApp = () => {
@@ -58,169 +180,402 @@ export default function ProductDetails({ product }: { product: Product }) {
     window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
   }
 
+  const openShippingDialog = () => {
+    setSelectedProvince(shippingLocation?.province || null)
+    setSelectedRegency(shippingLocation?.regency || null)
+    setSelectedDistrict(shippingLocation?.district || null)
+    setRegionSearch('')
+    setShippingDialogOpen(true)
+  }
+
+  const goBackRegion = () => {
+    setRegionSearch('')
+    if (selectedRegency) {
+      setSelectedRegency(null)
+      setSelectedDistrict(null)
+      return
+    }
+    setSelectedProvince(null)
+    setSelectedDistrict(null)
+  }
+
+  const selectRegion = (region: IndonesiaRegion) => {
+    setRegionSearch('')
+    if (!selectedProvince) {
+      setSelectedProvince(region)
+      setSelectedRegency(null)
+      setSelectedDistrict(null)
+      return
+    }
+    if (!selectedRegency) {
+      setSelectedRegency(region)
+      setSelectedDistrict(null)
+      return
+    }
+
+    setSelectedDistrict(region)
+    setShippingLocation({
+      province: selectedProvince,
+      regency: selectedRegency,
+      district: region,
+    })
+    setShippingDialogOpen(false)
+  }
+
+
+
+  const handleImageSwipe = (event: PointerEvent<HTMLDivElement>) => {
+    const startX = imageTouchStartX.current
+    imageTouchStartX.current = null
+    if (startX === null || productImages.length < 2) return
+
+    const swipeDistance = event.clientX - startX
+    if (Math.abs(swipeDistance) < 45) return
+    setActiveImageIndex((index) => (
+      swipeDistance < 0
+        ? (index + 1) % productImages.length
+        : (index - 1 + productImages.length) % productImages.length
+    ))
+  }
+
   return (
-    <main className="mx-auto max-w-7xl px-5 pb-24 pt-28 text-creme md:px-12 md:pt-36">
-      <Link href={collectionHref} className="mb-8 inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-gris-clair transition-colors hover:text-or">
-        <ArrowLeft size={14} /> Kembali ke koleksi
-      </Link>
+    <main className="shop-product-page">
+      <div className="shop-product-container">
+        <Link href={collectionHref} className="shop-back-link">
+          <ArrowLeft size={16} aria-hidden="true" /> Kembali ke koleksi
+        </Link>
 
-      <div className="grid gap-10 md:grid-cols-2 md:gap-16">
-        <section aria-label={`Foto ${product.name}`}>
-          <div className="relative aspect-[4/5] overflow-hidden border border-white/10 bg-[#111113]">
-            {selectedImage ? (
-              <Image src={selectedImage} alt={product.name} fill priority unoptimized sizes="(min-width: 768px) 50vw, 100vw" className="object-contain" />
-            ) : (
-              <div className="flex h-full items-center justify-center font-display text-6xl text-or/50">PF</div>
-            )}
-            {productImages.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  aria-label="Foto sebelumnya"
-                  onClick={() => setActiveImageIndex((index) => (index - 1 + productImages.length) % productImages.length)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 border border-white/20 bg-noir/80 p-3 text-creme transition-colors hover:border-or hover:text-or"
-                >
-                  <ChevronLeft size={18} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Foto berikutnya"
-                  onClick={() => setActiveImageIndex((index) => (index + 1) % productImages.length)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 border border-white/20 bg-noir/80 p-3 text-creme transition-colors hover:border-or hover:text-or"
-                >
-                  <ChevronRight size={18} />
-                </button>
-                <span className="absolute bottom-3 right-3 bg-noir/80 px-3 py-1.5 text-xs text-creme">
-                  {activeImageIndex + 1} / {productImages.length}
-                </span>
-              </>
-            )}
-          </div>
-          {productImages.length > 1 && (
-            <div className="mt-3 grid grid-cols-4 gap-3">
-              {productImages.map((image, index) => (
-                <button
-                  key={image}
-                  type="button"
-                  aria-label={`Lihat foto ${index + 1}`}
-                  aria-pressed={activeImageIndex === index}
-                  onClick={() => setActiveImageIndex(index)}
-                  className={`relative aspect-square overflow-hidden border ${activeImageIndex === index ? 'border-or' : 'border-white/10'}`}
-                >
-                  <Image src={image} alt="" fill unoptimized sizes="100px" className="object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="flex flex-col">
-          <p className="text-[10px] uppercase tracking-[0.22em] text-or">
-            {isClothing ? 'CLOTCH · PAKAIAN' : 'PARFIVRA · PARFUM'} / {product.category}{isClothing ? ` / ${product.audience === 'men' ? 'FOR HIM' : product.audience === 'women' ? 'FOR HER' : 'UNISEX'}` : ''}
-          </p>
-          <h1 className="mt-4 font-display text-4xl font-light leading-tight text-creme md:text-5xl">{product.name}</h1>
-          <p className="mt-5 font-display text-2xl text-or">{formatPrice(product.price)}</p>
-          <p className="mt-5 whitespace-pre-line text-sm leading-7 text-gris-clair">
-            {product.description || (isClothing ? 'Pakaian esensial Clotch.' : 'Parfum pilihan Parfivra.')}
-          </p>
-
-          {!isClothing && (
-            <div className="mt-6 border-y border-white/10 py-4 text-sm text-gris-clair">
-              <span className="text-creme">Ukuran parfum</span>
-              <span className="ml-3">{product.size_ml} ml</span>
-              {product.accord && <span className="ml-3 text-or">· {product.accord}</span>}
-            </div>
-          )}
-
-          {isClothing && (
-            <div className="mt-8 space-y-7">
-              {colors.length > 0 && (
-                <fieldset>
-                  <legend className="mb-3 text-xs uppercase tracking-[0.16em] text-creme">
-                    Pilih warna{selectedColor ? ` · ${selectedColor}` : ''}
-                  </legend>
-                  <div className="flex flex-wrap gap-3">
-                    {colors.map((color) => (
-                      <button
-                        key={color.name}
-                        type="button"
-                        aria-label={`Pilih warna ${color.name}`}
-                        aria-pressed={selectedColor === color.name}
-                        onClick={() => {
-                          setSelectedColor(color.name)
-                          setActiveImageIndex(0)
-                        }}
-                        title={color.name}
-                        className={`h-10 w-10 rounded-full border-2 p-1 transition-transform hover:scale-105 ${selectedColor === color.name ? 'border-or ring-2 ring-or/30' : 'border-white/30'}`}
-                      >
-                        <span
-                          className="block h-full w-full rounded-full border border-black/20"
-                          style={{ backgroundColor: color.hex }}
-                        />
-                      </button>
-                    ))}
+        <div className="shop-product-layout">
+          <section aria-label={`Foto ${product.name}`} className="shop-product-gallery">
+            <div
+              className="shop-main-image"
+              onPointerDown={(event) => {
+                imageTouchStartX.current = event.clientX
+                if (event.pointerType === 'mouse') event.currentTarget.setPointerCapture(event.pointerId)
+              }}
+              onPointerUp={handleImageSwipe}
+              onPointerCancel={() => { imageTouchStartX.current = null }}
+              onDragStart={(event) => event.preventDefault()}
+            >
+              <div
+                key={selectedColor || 'default'}
+                className="shop-image-track"
+                style={{
+                  width: `${imageCount * 100}%`,
+                  transform: `translateX(-${activeImageIndex * (100 / imageCount)}%)`,
+                }}
+              >
+                {productImages.length > 0 ? productImages.map((image, index) => (
+                  <div key={image} className="shop-image-slide" style={{ flex: `0 0 ${100 / imageCount}%` }}>
+                    <Image
+                      src={image}
+                      alt={index === activeImageIndex ? product.name : ''}
+                      fill
+                      priority={index === activeImageIndex}
+                      draggable={false}
+                      unoptimized
+                      sizes="(min-width: 768px) 55vw, 100vw"
+                      className="shop-main-image-content"
+                    />
                   </div>
-                </fieldset>
-              )}
-              <fieldset>
-                <legend className="mb-3 text-xs uppercase tracking-[0.16em] text-creme">Pilih ukuran</legend>
+                )) : (
+                  <div className="shop-image-slide" style={{ flex: '0 0 100%' }}>
+                    <div className="product-image-placeholder">PF</div>
+                  </div>
+                )}
+              </div>
+            </div>
+            {productImages.length > 1 && (
+              <div className="shop-thumbnail-row" aria-label="Pilih foto produk">
+                {productImages.map((image, index) => (
+                  <button
+                    key={image}
+                    type="button"
+                    aria-label={`Lihat foto ${index + 1}`}
+                    aria-pressed={activeImageIndex === index}
+                    onClick={() => setActiveImageIndex(index)}
+                    className={`shop-thumbnail ${activeImageIndex === index ? 'is-active' : ''}`}
+                  >
+                    <Image src={image} alt="" fill draggable={false} unoptimized sizes="90px" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="shop-product-info">
+            <p className="shop-product-eyebrow">
+              {isClothing ? 'CLOTCH · PAKAIAN' : 'PARFIVRA · PARFUM'} <span>/</span> {product.category}
+            </p>
+            <div className="shop-product-title-row">
+              <h1>{product.name}</h1>
+              <WishlistToggle productId={product.id} returnTo={`/shop/product/${encodeURIComponent(product.id)}`} />
+            </div>
+            <p className="shop-product-price">{formatPrice(product.price)}</p>
+            <p className="shop-product-description">
+              {product.description || (isClothing ? 'Pakaian esensial Clotch.' : 'Parfum pilihan Parfivra.')}
+            </p>
+
+            {isClothing && colors.length > 0 && (
+              <fieldset className="shop-option-group">
+                <legend>Warna{selectedColor ? ` · ${selectedColor}` : ''}</legend>
+                <div className="shop-color-options">
+                  {colors.map((color) => (
+                    <button
+                      key={color.name}
+                      type="button"
+                      aria-label={`Pilih warna ${color.name}`}
+                      aria-pressed={selectedColor === color.name}
+                      onClick={() => {
+                        setSelectedColor(color.name)
+                        setActiveImageIndex(0)
+                      }}
+                      className={`shop-color-option ${selectedColor === color.name ? 'is-active' : ''}`}
+                    >
+                      <span style={{ backgroundColor: color.hex }} />
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            {isClothing ? (
+              <fieldset className="shop-option-group">
+                <div className="shop-size-heading">
+                  <legend>Ukuran{selectedSize ? ` · ${selectedSize}` : ''}</legend>
+                  <button type="button" className="shop-size-guide-link" onClick={() => setSizeGuideOpen(true)}>
+                    <Ruler size={14} aria-hidden="true" /> Panduan ukuran
+                  </button>
+                </div>
                 {sizes.length ? (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="shop-size-options">
                     {sizes.map((size) => (
                       <button
                         key={size}
                         type="button"
                         aria-pressed={selectedSize === size}
                         onClick={() => setSelectedSize(size)}
-                        className={`min-w-12 border px-4 py-3 text-sm transition-colors ${selectedSize === size ? 'border-or bg-or text-noir' : 'border-white/15 text-creme hover:border-or hover:text-or'}`}
+                        className={selectedSize === size ? 'is-active' : ''}
                       >
                         {size}
                       </button>
                     ))}
                   </div>
                 ) : (
-                  <p className="border border-or/20 bg-white/[0.03] px-4 py-3 text-xs leading-5 text-gris-clair">
-                    Pilihan ukuran belum tersedia. Silakan hubungi admin untuk memastikan ukuran produk.
-                  </p>
+                  <p className="shop-size-unavailable">Pilihan ukuran belum tersedia. Hubungi admin untuk memastikan ukuran produk.</p>
                 )}
-                <p className="mt-3 text-xs text-gris-clair">
-                  Stok tersedia: <span className={outOfStock ? 'text-red-400' : 'text-creme'}>{product.stock}</span>
-                </p>
               </fieldset>
-            </div>
-          )}
+            ) : (
+              <div className="shop-perfume-detail">
+                <span>Ukuran parfum</span>
+                <strong>{product.size_ml} ml{product.accord ? ` · ${product.accord}` : ''}</strong>
+              </div>
+            )}
 
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => addToCart()}
-              disabled={outOfStock || (isClothing && !sizes.length)}
-              className="inline-flex min-h-12 items-center justify-center gap-2 border border-or/60 px-5 text-xs uppercase tracking-[0.12em] text-creme transition-colors hover:bg-or hover:text-noir disabled:cursor-not-allowed disabled:border-white/10 disabled:text-gris-clair"
-            >
-              <ShoppingBag size={15} /> Tambah ke keranjang
+            <div className="shop-stock-row">
+              <span>Ketersediaan</span>
+              <strong className={outOfStock ? 'is-out-of-stock' : ''}>{outOfStock ? 'Habis' : `${product.stock} tersedia`}</strong>
+            </div>
+
+            <div className="shop-quantity-row">
+              <span>Jumlah</span>
+              <div className="shop-quantity-control" aria-label="Atur jumlah produk">
+                <button
+                  type="button"
+                  aria-label="Kurangi jumlah"
+                  disabled={quantity <= 1}
+                  onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+                >
+                  <Minus size={16} />
+                </button>
+                <output aria-live="polite">{quantity}</output>
+                <button
+                  type="button"
+                  aria-label="Tambah jumlah"
+                  disabled={quantity >= product.stock}
+                  onClick={() => setQuantity((current) => Math.min(product.stock, current + 1))}
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div className="shop-action-buttons">
+              <button type="button" onClick={addToCart} disabled={outOfStock || (isClothing && !sizes.length)}>
+                <ShoppingBag size={17} aria-hidden="true" /> Tambah ke keranjang
+              </button>
+              <button type="button" className="shop-buy-button" onClick={buyNow} disabled={outOfStock || (isClothing && !sizes.length)}>Beli sekarang</button>
+            </div>
+            <p className="shop-order-note">Pastikan pilihan ukuran, warna, dan jumlah sudah sesuai sebelum checkout.</p>
+
+            <section className="shop-shipping-card" aria-label="Informasi pengiriman">
+              <div className="shop-shipping-heading">
+                <MapPin size={16} aria-hidden="true" />
+                <h2>Pengiriman</h2>
+              </div>
+              <div className="shop-shipping-row">
+                <span>Dikirim ke</span>
+                <button type="button" onClick={openShippingDialog}>
+                  {shippingLocation
+                    ? `${shippingLocation.district.name}, ${shippingLocation.regency.name}, ${shippingLocation.province.name}`
+                    : 'Pilih area'} <ChevronRight size={15} />
+                </button>
+              </div>
+              <div className="shop-shipping-row">
+                <span>Perkiraan ongkir</span>
+                <span>Cek saat konfirmasi</span>
+              </div>
+              <div className="shop-shipping-row">
+                <span>Berat paket</span>
+                <span>Dikonfirmasi admin</span>
+              </div>
+              <p>Estimasi pengiriman dan ongkir akan dikonfirmasi admin setelah alamat lengkap diterima.</p>
+            </section>
+
+            <button type="button" className="shop-whatsapp-button" onClick={askOnWhatsApp}>
+              <MessageCircle size={17} aria-hidden="true" /> Tanya produk melalui WhatsApp
             </button>
-            <button
-              type="button"
-              onClick={() => addToCart(true)}
-              disabled={outOfStock || (isClothing && !sizes.length)}
-              className="min-h-12 bg-or px-5 text-xs uppercase tracking-[0.12em] text-noir transition-colors hover:bg-[#dfc27e] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-gris-clair"
-            >
-              Pesan sekarang
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={askOnWhatsApp}
-            disabled={isClothing && !sizes.length}
-            className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 border border-[#25D366]/30 px-5 text-xs uppercase tracking-[0.12em] text-[#25D366] transition-colors hover:bg-[#25D366] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <MessageCircle size={15} /> Tanya / pesan via WhatsApp
-          </button>
-          <p className="mt-4 text-center text-[11px] leading-5 text-gris-clair">
-            {selectedSize ? `Ukuran ${selectedSize} dipilih. ` : ''}Admin akan mengonfirmasi stok dan pengiriman pesanan Anda.
-          </p>
-        </section>
+          </section>
+        </div>
+
+        <ProductReviews productId={product.id} />
+
+        {recommendations.length > 0 && (
+          <section className="shop-recommendations">
+            <div className="shop-recommendations-heading">
+              <div>
+                <p>DISCOVER MORE</p>
+                <h2>Rekomendasi untukmu</h2>
+              </div>
+              <Link href={collectionHref}>Lihat semua <span aria-hidden="true">→</span></Link>
+            </div>
+            <div className="shop-recommendations-grid">
+              {recommendations.map((item) => <ProductCard key={item.id} product={item} compact />)}
+            </div>
+          </section>
+        )}
       </div>
+
+      {addedToCart && (
+        <div className="shop-dialog-backdrop">
+          <button type="button" className="shop-dialog-dismiss" aria-label="Tutup notifikasi keranjang" onClick={() => setAddedToCart(false)} />
+          <section className="shop-added-dialog" role="dialog" aria-modal="true" aria-labelledby="shop-added-title">
+            <button type="button" className="shop-dialog-close" aria-label="Tutup" onClick={() => setAddedToCart(false)}><X size={20} /></button>
+            <div className="shop-added-heading">
+              <span><Check size={17} aria-hidden="true" /></span>
+              <div>
+                <p>BERHASIL DITAMBAHKAN</p>
+                <h2 id="shop-added-title">Produk masuk ke keranjang</h2>
+              </div>
+            </div>
+            <div className="shop-added-product">
+              <div className="shop-added-image">
+                {selectedImage && <Image src={selectedImage} alt="" fill unoptimized sizes="80px" />}
+              </div>
+              <div>
+                <h3>{product.name}{selectedSize ? ` · ${selectedSize}` : ''}{selectedColor ? ` · ${selectedColor}` : ''}</h3>
+                <p>{formatPrice(product.price)} · {quantity} item</p>
+              </div>
+              <Link href="/shop/cart" className="shop-added-cart-link">Lihat keranjang</Link>
+            </div>
+            {recommendations.length > 0 && (
+              <div className="shop-added-recommendations">
+                <h3>Mungkin kamu juga suka</h3>
+                <div className="shop-added-recommendation-grid">
+                  {recommendations.slice(0, 4).map((item) => (
+                    <Link key={item.id} href={`/shop/product/${encodeURIComponent(item.id)}`} onClick={() => setAddedToCart(false)}>
+                      <div className="shop-added-recommendation-image">
+                        {(item.image_url || item.image_urls?.[0] || item.img) && (
+                          <Image src={item.image_urls?.[0] || item.image_url || item.img || ''} alt="" fill unoptimized sizes="120px" />
+                        )}
+                      </div>
+                      <p>{item.name}</p>
+                      <span>{formatPrice(item.price)}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="shop-added-actions">
+              <button type="button" onClick={() => setAddedToCart(false)}>Lanjut belanja</button>
+              <Link href="/shop/cart">Checkout <span aria-hidden="true">→</span></Link>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {sizeGuideOpen && (
+        <div className="shop-dialog-backdrop">
+          <button type="button" className="shop-dialog-dismiss" aria-label="Tutup panduan ukuran" onClick={() => setSizeGuideOpen(false)} />
+          <section className="shop-small-dialog" role="dialog" aria-modal="true" aria-labelledby="shop-size-guide-title">
+            <button type="button" className="shop-dialog-close" aria-label="Tutup" onClick={() => setSizeGuideOpen(false)}><X size={20} /></button>
+            <p className="shop-dialog-eyebrow">CLOTCH · FIT GUIDE</p>
+            <h2 id="shop-size-guide-title">Panduan ukuran</h2>
+            <p>Ukuran yang tersedia untuk produk ini:</p>
+            {sizes.length > 0 ? (
+              <div className="shop-size-guide-list">{sizes.map((size) => <span key={size}>{size}</span>)}</div>
+            ) : <p className="shop-size-unavailable">Informasi ukuran belum tersedia.</p>}
+            <p className="shop-size-guide-note">Detail ukuran dalam sentimeter belum dicantumkan untuk produk ini. Hubungi admin untuk bantuan memilih ukuran.</p>
+            <button type="button" className="shop-size-guide-done" onClick={() => setSizeGuideOpen(false)}>Mengerti</button>
+          </section>
+        </div>
+      )}
+
+      {shippingDialogOpen && (
+        <div className="shop-dialog-backdrop">
+          <button type="button" className="shop-dialog-dismiss" aria-label="Tutup pilihan area" onClick={() => setShippingDialogOpen(false)} />
+          <section className="shop-small-dialog shop-location-dialog" role="dialog" aria-modal="true" aria-labelledby="shop-location-title">
+            <button type="button" className="shop-dialog-close" aria-label="Tutup" onClick={() => setShippingDialogOpen(false)}><X size={20} /></button>
+            <p className="shop-dialog-eyebrow">PENGIRIMAN</p>
+            <h2 id="shop-location-title">
+              {!selectedProvince ? '1. Pilih Provinsi' : !selectedRegency ? '2. Pilih Kota/Kabupaten' : '3. Pilih Area'}
+            </h2>
+            {selectedProvince && (
+              <p className="shop-region-context">
+                {[selectedProvince.name, selectedRegency?.name].filter(Boolean).join(', ')}
+              </p>
+            )}
+            {selectedProvince && (
+              <button type="button" className="shop-location-back" onClick={goBackRegion}>
+                <ChevronLeft size={16} aria-hidden="true" /> Kembali
+              </button>
+            )}
+            <label className="shop-province-search">
+              <SearchIcon />
+              <input
+                type="search"
+                placeholder={`Cari ${!selectedProvince ? 'provinsi' : !selectedRegency ? 'kota atau kabupaten' : 'kecamatan'}`}
+                value={regionSearch}
+                onChange={(event) => setRegionSearch(event.target.value)}
+                autoFocus
+              />
+            </label>
+            <div className="shop-province-list" aria-live="polite">
+              {regionsLoading ? (
+                <p className="shop-region-loading">Memuat daftar wilayah...</p>
+              ) : regionsError ? (
+                <div className="shop-region-error" role="alert">
+                  <p>{regionsError}</p>
+                  <button type="button" onClick={() => setRegionsReload((current) => current + 1)}>Coba lagi</button>
+                </div>
+              ) : filteredRegions.length > 0 ? filteredRegions.map((region) => (
+                <button
+                  key={region.code}
+                  type="button"
+                  aria-pressed={region.code === selectedDistrict?.code}
+                  onClick={() => selectRegion(region)}
+                >
+                  {region.name}<ChevronRight size={17} aria-hidden="true" />
+                </button>
+              )) : <p>{regionSearch ? 'Wilayah tidak ditemukan.' : 'Daftar wilayah kosong.'}</p>}
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   )
+}
+
+function SearchIcon() {
+  return <Search size={17} aria-hidden="true" />
 }

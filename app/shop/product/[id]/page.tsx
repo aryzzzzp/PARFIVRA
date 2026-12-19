@@ -30,11 +30,25 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
   if (!data) notFound()
 
+  const { data: relatedProducts, error: recommendationsError } = await supabase
+    .from('products')
+    .select('*')
+    .eq('product_type', data.product_type)
+    .neq('id', id)
+    .order('is_featured', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(8)
+
+  if (recommendationsError) console.error('Gagal memuat rekomendasi produk:', recommendationsError.message)
+  const recommendations = ((relatedProducts || []) as Product[])
+    .sort((a, b) => Number(b.category === data.category) - Number(a.category === data.category))
+    .slice(0, 4)
+
   return (
-    <>
-      <Navbar />
-      <ProductDetails product={data as Product} />
+    <div className="shop-clean">
+      <Navbar variant="light" mobileBackHref="/" mobileBackLabel="Beranda" />
+      <ProductDetails product={data as Product} recommendations={recommendations} />
       <Footer />
-    </>
+    </div>
   )
 }

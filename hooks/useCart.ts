@@ -6,7 +6,7 @@ import { CartItem, Product } from '@/types'
 
 interface CartStore {
   items: CartItem[]
-  addItem: (product: Product, selectedSize?: string, selectedColor?: string) => boolean
+  addItem: (product: Product, selectedSize?: string, selectedColor?: string, quantity?: number) => boolean
   removeItem: (itemId: string) => void
   updateQuantity: (itemId: string, qty: number) => void
   updateSize: (itemId: string, size: string) => boolean
@@ -17,9 +17,10 @@ interface CartStore {
 
 export const useCartStore = create<CartStore>()(persist((set, get) => ({
   items: [],
-  addItem: (product, selectedSize, selectedColor) => {
+  addItem: (product, selectedSize, selectedColor, quantity = 1) => {
     if (product.stock <= 0) return false
     if (product.product_type === 'clothing' && !selectedSize) return false
+    if (!Number.isInteger(quantity) || quantity < 1) return false
 
     const items = get().items
     const existing = items.find((item) =>
@@ -30,12 +31,12 @@ export const useCartStore = create<CartStore>()(persist((set, get) => ({
     const productQuantity = items
       .filter((item) => item.product.id === product.id)
       .reduce((quantity, item) => quantity + item.quantity, 0)
-    if (productQuantity >= product.stock) return false
+    if (productQuantity + quantity > product.stock) return false
 
     set({
       items: existing
-        ? items.map((item) => item.id === existing.id ? { ...item, quantity: item.quantity + 1, product } : item)
-        : [...items, { id: crypto.randomUUID(), product, quantity: 1, selectedSize, selectedColor }],
+        ? items.map((item) => item.id === existing.id ? { ...item, quantity: item.quantity + quantity, product } : item)
+        : [...items, { id: crypto.randomUUID(), product, quantity, selectedSize, selectedColor }],
     })
     return true
   },
@@ -60,6 +61,7 @@ export const useCartStore = create<CartStore>()(persist((set, get) => ({
     const existingVariant = items.find((cartItem) =>
       cartItem.id !== itemId
       && cartItem.product.id === item.product.id
+      && cartItem.selectedColor === item.selectedColor
       && cartItem.selectedSize === size
     )
     if (existingVariant && existingVariant.quantity + item.quantity > item.product.stock) return false
