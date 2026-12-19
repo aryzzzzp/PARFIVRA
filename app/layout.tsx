@@ -1,18 +1,30 @@
 import type { Metadata } from 'next'
-import { Inter, Cormorant_Garamond } from 'next/font/google'
+import localFont from 'next/font/local'
 import { Toaster } from 'react-hot-toast'
 import './globals.css'
 
-const inter = Inter({
-  subsets: ['latin'],
+const inter = localFont({
+  src: '../public/fonts/inter-latin-variable.woff2',
   variable: '--font-inter',
+  weight: '100 900',
+  display: 'swap',
 })
 
-const cormorant = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['300', '400', '600'],
-  style: ['normal', 'italic'],
+const cormorant = localFont({
+  src: [
+    {
+      path: '../public/fonts/cormorant-garamond-latin-variable.woff2',
+      weight: '300 600',
+      style: 'normal',
+    },
+    {
+      path: '../public/fonts/cormorant-garamond-italic-latin-variable.woff2',
+      weight: '300 600',
+      style: 'italic',
+    },
+  ],
   variable: '--font-cormorant',
+  display: 'swap',
 })
 
 export const metadata: Metadata = {
