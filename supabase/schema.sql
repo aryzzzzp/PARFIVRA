@@ -19,7 +19,7 @@ begin
   values (
     new.id,
     new.raw_user_meta_data->>'full_name',
-    coalesce(new.raw_user_meta_data->>'role', 'customer')
+    'customer'
   );
   return new;
 end;
@@ -188,10 +188,17 @@ create policy "Users read own profile"
   on public.profiles for select using (auth.uid() = id);
 
 create policy "Users update own profile"
-  on public.profiles for update using (auth.uid() = id);
+  on public.profiles for update to authenticated
+  using (auth.uid() = id and role = 'customer')
+  with check (auth.uid() = id and role = 'customer');
 
 create policy "Admins read profiles"
   on public.profiles for select using (public.is_admin());
+
+create policy "Admins update profiles"
+  on public.profiles for update to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
 
 -- Products
 create policy "Products readable by all"

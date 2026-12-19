@@ -5,7 +5,6 @@ import { useMemo, useState, useEffect } from 'react'
 import { ShoppingBag, Menu, X, LogOut, Search, UserRound, ChevronLeft } from 'lucide-react'
 import { useCartStore } from '@/hooks/useCart'
 import { createClient } from '@/lib/supabase'
-import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 
 export default function Navbar({
@@ -25,12 +24,15 @@ export default function Navbar({
   const [hasMounted, setHasMounted] = useState(false)
   const count = useCartStore((s) => s.count())
   const supabase = useMemo(() => createClient(), [])
-  const router = useRouter()
 
   useEffect(() => {
+    let active = true
+    let profileRequest = 0
+
     const setUserWithProfile = async (authUser: { id: string; email?: string } | null) => {
+      const currentRequest = ++profileRequest
       if (!authUser) {
-        setUser(null)
+        if (active && currentRequest === profileRequest) setUser(null)
         return
       }
 
@@ -40,13 +42,13 @@ export default function Navbar({
         .eq('id', authUser.id)
         .single()
 
+      if (!active || currentRequest !== profileRequest) return
       setUser({
         email: authUser.email ?? '',
         role: profile?.role,
       })
     }
 
-    let active = true
     const loadSession = async () => {
       try {
         const { data, error } = await supabase.auth.getSession()
@@ -66,9 +68,13 @@ export default function Navbar({
     void loadSession()
 
     const { data: listener } = supabase.auth.onAuthStateChange((_, session) => {
-      void setUserWithProfile(session?.user ?? null).catch((error: unknown) => {
-        console.error('Gagal memuat profil sesi Supabase:', error)
-      })
+      window.setTimeout(() => {
+        if (active) {
+          void setUserWithProfile(session?.user ?? null).catch((error: unknown) => {
+            console.error('Gagal memuat profil sesi Supabase:', error)
+          })
+        }
+      }, 0)
     })
 
     return () => {
@@ -88,14 +94,18 @@ export default function Navbar({
   }, [])
 
   const logout = async () => {
-    const { error } = await supabase.auth.signOut()
-    if (error) {
-      console.error('Gagal keluar dari akun:', error.message)
-      toast.error('Tidak dapat keluar dari akun. Coba lagi.')
-      return
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) {
+        console.error('Gagal keluar dari akun:', error.message)
+        toast.error('Tidak dapat keluar dari akun. Coba lagi.')
+        return
+      }
+      window.location.replace('/')
+    } catch (error) {
+      console.error('Gagal keluar dari akun:', error)
+      toast.error('Tidak dapat keluar dari akun. Periksa koneksi dan coba lagi.')
     }
-    setUser(null)
-    router.push('/')
   }
 
   const isLight = variant === 'light'

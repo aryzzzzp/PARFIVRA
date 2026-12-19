@@ -20,7 +20,7 @@ export default async function AdminDashboard() {
 
   const { data: recentOrders } = await supabase
     .from('orders')
-    .select('*')
+    .select('id, shipping_name, user_email, total, status, created_at')
     .order('created_at', { ascending: false })
     .limit(5)
 

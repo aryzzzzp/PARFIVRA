@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { getSafeReturnPath } from '@/lib/navigation'
 import toast from 'react-hot-toast'
@@ -14,7 +13,6 @@ export default function LoginPage() {
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
   const [returnPath, setReturnPath] = useState<string | null>(null)
-  const router = useRouter()
   const supabase = createClient()
 
   useEffect(() => {
@@ -30,7 +28,7 @@ export default function LoginPage() {
         toast.error('Email atau password salah')
       } else {
         toast.success('Selamat datang kembali!')
-        router.push(returnPath || '/')
+        window.location.replace(returnPath || '/')
       }
     } catch (error) {
       console.error('Gagal menghubungi Supabase saat masuk:', error)

@@ -35,7 +35,7 @@ export default function AdminOrders() {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('orders')
-      .select('*')
+      .select('id, created_at, user_email, status, total, items, shipping_name, shipping_phone, shipping_address')
       .order('created_at', { ascending: false })
     if (error) {
       toast.error(`Pesanan tidak dapat dimuat: ${error.message}`)

@@ -1220,52 +1220,135 @@
   }
 
   .admin-shell .bg-gris {
-    background-color: #ffffff;
+    background-color: #141416;
   }
 
   .admin-shell .bg-noir {
-    background-color: #f8f9fb;
+    background-color: #09090b;
   }
 
   .admin-shell .text-blanc,
   .admin-shell .text-creme {
-    color: #202534;
+    color: #f5edd8;
   }
 
   .admin-shell .text-gris-clair {
-    color: #717b8b;
+    color: #a6a6ab;
   }
 
   .admin-shell .text-or {
-    color: #8b6a24;
+    color: #d1b56c;
   }
 
   .admin-shell .border-or\/10,
   .admin-shell .border-or\/5,
   .admin-shell .border-or\/20 {
-    border-color: #e7e9ed;
+    border-color: rgba(255, 255, 255, 0.1);
   }
 
   .admin-shell .input-dark {
-    background-color: #fff;
-    border-color: #dfe3e9;
-    color: #202534;
+    background-color: #09090b;
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #f5edd8;
   }
 
   .admin-shell .input-dark::placeholder {
-    color: #9299a5;
+    color: #85858b;
   }
 
   .admin-shell .input-dark:focus {
-    border-color: #b69a5b;
+    border-color: #d1b56c;
   }
 
   .admin-shell .hover\:bg-or\/5:hover {
-    background-color: #f7f5ef;
+    background-color: rgba(255, 255, 255, 0.05);
   }
 
   .admin-shell .hover\:text-or:hover {
-    color: #8b6a24;
+    color: #e0c77f;
+  }
+
+  .admin-shell [class~="bg-white"] {
+    background-color: #141416;
+  }
+
+  .admin-shell [class~="bg-[#fafbfc]"],
+  .admin-shell [class~="bg-[#faf9f5]"],
+  .admin-shell [class~="bg-[#fbfbfc]"],
+  .admin-shell [class~="bg-[#f8f9fb]"],
+  .admin-shell [class~="bg-[#f4f5f7]"] {
+    background-color: #1b1b1e;
+  }
+
+  .admin-shell [class~="bg-[#f7f3e9]"],
+  .admin-shell [class~="bg-[#f2ead8]"],
+  .admin-shell [class~="bg-[#f5f0e5]"] {
+    background-color: rgba(201, 168, 76, 0.14);
+  }
+
+  .admin-shell [class~="bg-[#edf4f2]"] {
+    background-color: rgba(52, 211, 153, 0.12);
+  }
+
+  .admin-shell [class~="bg-[#edf0f4]"] {
+    background-color: #26262a;
+  }
+
+  .admin-shell [class~="bg-[#e6e9ee]"] {
+    background-color: #252528;
+  }
+
+  .admin-shell [class~="text-[#202534]"],
+  .admin-shell [class~="text-[#303746]"],
+  .admin-shell [class~="text-[#596273]"],
+  .admin-shell [class~="text-[#555f70]"] {
+    color: #f5edd8;
+  }
+
+  .admin-shell [class~="text-[#717b8b]"],
+  .admin-shell [class~="text-[#8a92a0]"],
+  .admin-shell [class~="text-[#687181]"],
+  .admin-shell [class~="text-[#98a0ad]"],
+  .admin-shell [class~="text-[#9299a5]"] {
+    color: #a6a6ab;
+  }
+
+  .admin-shell [class~="text-[#9a7a36]"],
+  .admin-shell [class~="text-[#8b6a24]"] {
+    color: #d1b56c;
+  }
+
+  .admin-shell [class~="text-[#41806e]"] {
+    color: #6ee7b7;
+  }
+
+  .admin-shell [class~="border-[#e7e9ed]"],
+  .admin-shell [class~="border-[#eef0f3]"],
+  .admin-shell [class~="border-[#dfe3e9]"],
+  .admin-shell [class~="border-[#f0f1f3]"],
+  .admin-shell [class~="border-[#d9dde4]"] {
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .admin-shell [class~="hover:bg-[#f8f9fb]"]:hover,
+  .admin-shell [class~="hover:bg-[#faf9f5]"]:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+
+  .admin-shell [class~="bg-emerald-100"] {
+    background-color: rgba(52, 211, 153, 0.14);
+  }
+
+  .admin-shell [class~="text-emerald-700"] {
+    color: #6ee7b7;
+  }
+
+  .admin-shell [class~="bg-red-100"] {
+    background-color: rgba(248, 113, 113, 0.14);
+  }
+
+  .admin-shell [class~="text-red-700"] {
+    color: #fca5a5;
   }
 }
 

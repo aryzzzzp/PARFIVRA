@@ -54,7 +54,9 @@ export default function AdminUsersPage() {
     const ordersByUser = new Map<string, UserOrder[]>()
     for (const order of (orders || []) as UserOrder[]) {
       if (!order.user_id) continue
-      ordersByUser.set(order.user_id, [...(ordersByUser.get(order.user_id) || []), order])
+      const userOrders = ordersByUser.get(order.user_id) || []
+      userOrders.push(order)
+      ordersByUser.set(order.user_id, userOrders)
     }
 
     const rows = ((profiles || []) as Profile[]).map((profile) => {
@@ -124,7 +126,7 @@ export default function AdminUsersPage() {
             <thead className="bg-[#fafbfc]">
               <tr>{['Pengguna', 'Bergabung', 'Pesanan', 'Akumulasi', 'Peran'].map((heading) => <th key={heading} className="px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8a92a0]">{heading}</th>)}</tr>
             </thead>
-            <tbody className="divide-y divide-[#f0f1f3]">
+            <tbody className="divide-y divide-white/10">
               {loading ? <tr><td colSpan={5} className="px-5 py-14 text-center text-sm text-[#8a92a0]">Memuat data pengguna…</td></tr>
                 : filteredCustomers.length === 0 ? <tr><td colSpan={5} className="px-5 py-14 text-center text-sm text-[#8a92a0]">Tidak ada pengguna yang cocok.</td></tr>
                   : filteredCustomers.map((customer) => (
