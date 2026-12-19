@@ -26,24 +26,24 @@ export default async function AdminDashboard() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-blanc mb-2">Dashboard</h1>
-      <p className="text-sm text-gris-clair mb-10">Selamat datang di panel admin ParFivra</p>
+      <h1 className="mb-1 font-display text-2xl text-blanc">Dashboard</h1>
+      <p className="mb-8 text-xs text-gris-clair md:mb-10">Selamat datang di panel admin ParFivra</p>
 
-      <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
+      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
         {stats.map((s) => (
-          <div key={s.label} className="bg-gris p-6 border border-or/10">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-xs tracking-widest uppercase text-gris-clair">{s.label}</p>
-              <s.icon size={18} className={s.color} />
+          <div key={s.label} className="border border-or/10 bg-gris p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-[10px] uppercase tracking-widest text-gris-clair">{s.label}</p>
+              <s.icon size={16} className={s.color} />
             </div>
-            <p className={`font-display text-4xl font-light ${s.color}`}>{s.value}</p>
+            <p className={`font-display text-3xl font-light ${s.color}`}>{s.value}</p>
           </div>
         ))}
       </div>
 
       <div className="overflow-hidden border border-or/10 bg-gris">
-        <div className="p-6 border-b border-or/10">
-          <h2 className="font-display text-xl text-blanc">Pesanan Terbaru</h2>
+        <div className="border-b border-or/10 p-5">
+          <h2 className="font-display text-lg text-blanc">Pesanan Terbaru</h2>
         </div>
         {recentOrders && recentOrders.length > 0 ? (
           <div className="overflow-x-auto">
@@ -51,27 +51,27 @@ export default async function AdminDashboard() {
               <thead>
                 <tr className="border-b border-or/10">
                   {['ID', 'Pelanggan', 'Total', 'Status', 'Tanggal'].map((h) => (
-                    <th key={h} className="text-left px-6 py-3 text-[10px] tracking-widest uppercase text-gris-clair">{h}</th>
+                    <th key={h} className="px-5 py-2.5 text-left text-[10px] uppercase tracking-widest text-gris-clair">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {recentOrders.map((o) => (
                   <tr key={o.id} className="border-b border-or/5 hover:bg-or/5 transition-colors">
-                    <td className="px-6 py-4 text-xs text-gris-clair font-mono">{o.id.slice(0, 8)}...</td>
-                    <td className="px-6 py-4 text-sm text-creme">
+                    <td className="px-5 py-3 font-mono text-[10px] text-gris-clair">{o.id.slice(0, 8)}...</td>
+                    <td className="px-5 py-3 text-xs text-creme">
                       {o.shipping_name || o.user_email || 'Tanpa nama'}
                     </td>
-                    <td className="px-6 py-4 text-sm text-or font-display">{formatPrice(o.total)}</td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-3 font-display text-xs text-or">{formatPrice(o.total)}</td>
+                    <td className="px-5 py-3">
                       <span className={`text-[10px] tracking-widest uppercase px-2 py-1 ${
-                        o.status === 'delivered' ? 'bg-green-900/30 text-green-400' :
-                        o.status === 'processing' ? 'bg-or/20 text-or' :
-                        o.status === 'cancelled' ? 'bg-red-900/30 text-red-400' :
-                        'bg-gris-clair/20 text-gris-clair'
+                        o.status === 'delivered' ? 'bg-emerald-100 text-emerald-700' :
+                        o.status === 'processing' ? 'bg-[#f5f0e5] text-[#8b6a24]' :
+                        o.status === 'cancelled' ? 'bg-red-100 text-red-700' :
+                        'bg-[#edf0f4] text-[#687181]'
                       }`}>{o.status}</span>
                     </td>
-                    <td className="px-6 py-4 text-xs text-gris-clair">
+                    <td className="px-5 py-3 text-[10px] text-gris-clair">
                       {new Date(o.created_at).toLocaleDateString('id-ID')}
                     </td>
                   </tr>
