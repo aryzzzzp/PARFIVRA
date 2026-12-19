@@ -151,31 +151,31 @@ export default function CartPage() {
   }
 
   return (
-    <div className="shop-clean cart-clean min-h-screen bg-white text-neutral-900">
+    <div className="shop-clean cart-clean min-h-screen bg-noir text-creme">
       <main className="mx-auto w-full max-w-4xl px-4 pb-36 pt-6 sm:px-6 sm:pt-8">
         <header className="mx-auto mb-8 max-w-3xl sm:mb-12">
-          <Link href="/shop/catalog" className="mb-5 inline-flex items-center gap-1.5 text-xs text-neutral-500 transition-colors hover:text-neutral-950">
+          <Link href="/shop/catalog" className="mb-5 inline-flex items-center gap-1.5 text-xs text-gris-clair transition-colors hover:text-creme">
             <ArrowLeft size={14} aria-hidden="true" />
             Lanjut berbelanja
           </Link>
-          <h1 className="text-center text-xl font-semibold text-neutral-950 sm:text-2xl">Keranjang Saya</h1>
+          <h1 className="text-center text-xl font-semibold text-creme sm:text-2xl">Keranjang Saya</h1>
         </header>
 
         {items.length === 0 ? (
           <div className="py-24 text-center sm:py-32">
-            <ShoppingBag size={40} className="mx-auto mb-5 text-neutral-400" aria-hidden="true" />
-            <p className="mb-3 text-2xl font-medium text-neutral-900">Keranjang kosong</p>
-            <p className="mb-7 text-sm text-neutral-500">Temukan parfum dan pakaian yang sesuai dengan gaya Anda.</p>
-            <Link href="/shop/catalog" className="inline-flex items-center justify-center bg-neutral-950 px-6 py-3 text-sm text-white transition-colors hover:bg-neutral-700">
+            <ShoppingBag size={40} className="mx-auto mb-5 text-gris-clair" aria-hidden="true" />
+            <p className="mb-3 text-2xl font-medium text-creme">Keranjang kosong</p>
+            <p className="mb-7 text-sm text-gris-clair">Temukan parfum dan pakaian yang sesuai dengan gaya Anda.</p>
+            <Link href="/shop/catalog" className="inline-flex items-center justify-center bg-or px-6 py-3 text-sm text-noir transition-colors hover:bg-[#dfbf70]">
               Jelajahi Koleksi
             </Link>
           </div>
         ) : (
           <div className="mx-auto max-w-3xl">
-            <div className="divide-y divide-neutral-200">
+            <div className="divide-y divide-white/10">
               {items.map((item) => (
                 <article key={item.id} className="grid grid-cols-[72px_minmax(0,1fr)] gap-x-4 py-5 sm:grid-cols-[96px_minmax(0,1fr)] sm:gap-x-6 sm:py-7">
-                  <div className="relative aspect-[4/5] w-[72px] shrink-0 overflow-hidden bg-neutral-50 sm:w-24">
+                  <div className="relative aspect-[4/5] w-[72px] shrink-0 overflow-hidden bg-[#111113] sm:w-24">
                     {(() => {
                       const variantImage = item.product.colors?.find((color) => color.name === item.selectedColor)?.image_urls[0]
                       const image = variantImage || item.product.image_urls?.[0] || item.product.image_url || item.product.img
@@ -189,15 +189,15 @@ export default function CartPage() {
                           className="object-contain"
                         />
                       ) : (
-                        <ShoppingBag size={22} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-neutral-300" aria-hidden="true" />
+                        <ShoppingBag size={22} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-gris-clair/50" aria-hidden="true" />
                       )
                     })()}
                   </div>
 
                   <div className="min-w-0 sm:flex sm:items-start sm:justify-between sm:gap-6">
                     <div className="min-w-0">
-                      <h2 className="text-sm font-medium leading-5 text-neutral-900 sm:text-base">{item.product.name}</h2>
-                      <p className="mt-1 text-xs leading-5 text-neutral-500">
+                      <h2 className="text-sm font-medium leading-5 text-creme sm:text-base">{item.product.name}</h2>
+                      <p className="mt-1 text-xs leading-5 text-gris-clair">
                         {item.product.product_type === 'clothing'
                           ? `Pakaian · ${item.product.category}${item.selectedColor ? ` · ${item.selectedColor}` : ''}`
                           : `${item.product.accord || 'Parfum'} · ${item.product.size_ml}ml`}
@@ -205,7 +205,7 @@ export default function CartPage() {
                       </p>
                       {item.product.product_type === 'clothing' && (
                         item.product.sizes?.length
-                          ? <label className="mt-2 flex items-center gap-2 text-xs text-neutral-600">
+                          ? <label className="mt-2 flex items-center gap-2 text-xs text-gris-clair">
                               <span>Ukuran</span>
                               <select
                                 value={item.selectedSize || ''}
@@ -214,7 +214,7 @@ export default function CartPage() {
                                     toast.error('Stok untuk ukuran yang dipilih tidak mencukupi.')
                                   }
                                 }}
-                                className="rounded border border-neutral-300 bg-white px-2 py-1 text-neutral-900 focus:border-neutral-700 focus:outline-none"
+                                className="rounded border border-white/15 bg-noir px-2 py-1 text-creme focus:border-or focus:outline-none"
                                 aria-label={`Pilih ukuran ${item.product.name}`}
                               >
                                 <option value="" disabled>Pilih</option>
@@ -223,7 +223,7 @@ export default function CartPage() {
                             </label>
                           : <Link href={`/shop/product/${encodeURIComponent(item.product.id)}`} className="mt-2 inline-block text-xs text-red-700 underline">Atur ukuran produk</Link>
                       )}
-                      <p className="mt-2 text-sm font-semibold text-neutral-900">{formatPrice(item.product.price)}</p>
+                      <p className="mt-2 text-sm font-semibold text-or">{formatPrice(item.product.price)}</p>
                     </div>
 
                     <div className="col-start-2 mt-4 flex flex-wrap items-center justify-between gap-3 sm:col-start-auto sm:mt-0 sm:h-full sm:min-w-[220px] sm:flex-col sm:items-end sm:justify-between">
@@ -232,7 +232,7 @@ export default function CartPage() {
                           type="button"
                           onClick={() => void moveToWishlist(item)}
                           disabled={wishlistSavingId === item.id}
-                          className="inline-flex items-center gap-1.5 text-neutral-600 underline-offset-2 transition-colors hover:text-neutral-950 hover:underline disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 text-gris-clair underline-offset-2 transition-colors hover:text-or hover:underline disabled:opacity-50"
                         >
                           <Heart size={13} aria-hidden="true" />
                           {wishlistSavingId === item.id ? 'Menyimpan…' : 'Pindahkan ke Wishlist'}
@@ -241,17 +241,17 @@ export default function CartPage() {
                           type="button"
                           onClick={() => removeItem(item.id)}
                           aria-label={`Hapus ${item.product.name}${item.selectedSize ? ` ukuran ${item.selectedSize}` : ''}`}
-                          className="text-neutral-600 underline-offset-2 transition-colors hover:text-red-700 hover:underline"
+                          className="text-gris-clair underline-offset-2 transition-colors hover:text-red-400 hover:underline"
                         >
                           Hapus
                         </button>
                       </div>
-                      <div className="flex items-center gap-3 rounded border border-neutral-300 px-2 py-1 text-neutral-900">
+                      <div className="flex items-center gap-3 rounded border border-white/15 px-2 py-1 text-creme">
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
                           aria-label={`Kurangi jumlah ${item.product.name}`}
-                          className="text-neutral-500 transition-colors hover:text-neutral-950"
+                          className="text-gris-clair transition-colors hover:text-or"
                         >
                           <Minus size={12} />
                         </button>
@@ -261,7 +261,7 @@ export default function CartPage() {
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}
                           disabled={items.filter((cartItem) => cartItem.product.id === item.product.id).reduce((quantity, cartItem) => quantity + cartItem.quantity, 0) >= item.product.stock}
                           aria-label={`Tambah jumlah ${item.product.name}`}
-                          className="text-neutral-500 transition-colors hover:text-neutral-950 disabled:cursor-not-allowed disabled:opacity-30"
+                          className="text-gris-clair transition-colors hover:text-or disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Plus size={12} />
                         </button>
@@ -272,18 +272,18 @@ export default function CartPage() {
               ))}
             </div>
 
-            <div className="mt-7 grid grid-cols-1 divide-y divide-neutral-200 bg-neutral-50 px-4 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:px-2">
+            <div className="mt-7 grid grid-cols-1 divide-y divide-white/10 bg-[#151517] px-4 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:px-2">
               <div className="flex items-center justify-center gap-3 py-4 text-center">
-                <CreditCard size={17} className="text-neutral-500" aria-hidden="true" />
-                <span className="text-xs text-neutral-600">Konfirmasi pembayaran via admin</span>
+                <CreditCard size={17} className="text-or" aria-hidden="true" />
+                <span className="text-xs text-gris-clair">Konfirmasi pembayaran via admin</span>
               </div>
               <div className="flex items-center justify-center gap-3 py-4 text-center">
-                <ShieldCheck size={17} className="text-neutral-500" aria-hidden="true" />
-                <span className="text-xs text-neutral-600">Data pengiriman untuk pesanan Anda</span>
+                <ShieldCheck size={17} className="text-or" aria-hidden="true" />
+                <span className="text-xs text-gris-clair">Data pengiriman untuk pesanan Anda</span>
               </div>
             </div>
 
-            <button type="button" onClick={clearCart} className="mt-5 text-xs text-neutral-500 underline-offset-2 transition-colors hover:text-red-700 hover:underline">
+            <button type="button" onClick={clearCart} className="mt-5 text-xs text-gris-clair underline-offset-2 transition-colors hover:text-red-400 hover:underline">
               Kosongkan keranjang
             </button>
           </div>
@@ -291,16 +291,16 @@ export default function CartPage() {
       </main>
 
       {items.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-noir/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] backdrop-blur">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
             <div>
-              <p className="text-[11px] text-neutral-500">Total Harga ({itemCount})</p>
-              <p className="text-base font-semibold text-neutral-950 sm:text-lg">{formatPrice(cartTotal)}</p>
+              <p className="text-[11px] text-gris-clair">Total Harga ({itemCount})</p>
+              <p className="text-base font-semibold text-or sm:text-lg">{formatPrice(cartTotal)}</p>
             </div>
             <button
               type="button"
               onClick={() => setCheckoutOpen(true)}
-              className="min-w-32 bg-neutral-950 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-neutral-700"
+              className="min-w-32 bg-or px-6 py-3 text-sm font-medium text-noir transition-colors hover:bg-[#dfbf70]"
             >
               Checkout
             </button>
@@ -323,33 +323,33 @@ export default function CartPage() {
             aria-modal="true"
             aria-labelledby="cart-checkout-title"
             tabIndex={-1}
-            className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white p-5 text-neutral-900 shadow-2xl sm:rounded-xl sm:p-7"
+            className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-[#151517] p-5 text-creme shadow-2xl sm:rounded-xl sm:p-7"
           >
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-neutral-500">Langkah terakhir</p>
+                <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-gris-clair">Langkah terakhir</p>
                 <h2 id="cart-checkout-title" className="mt-1 text-xl font-semibold">Rincian Checkout</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setCheckoutOpen(false)}
                 aria-label="Tutup checkout"
-                className="rounded-full p-2 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
+                className="rounded-full p-2 text-gris-clair transition-colors hover:bg-white/10 hover:text-creme"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="mb-6 max-h-32 space-y-2 overflow-y-auto border-y border-neutral-200 py-3">
+            <div className="mb-6 max-h-32 space-y-2 overflow-y-auto border-y border-white/10 py-3">
               {items.map((item) => (
                 <div key={item.id} className="flex justify-between gap-4 text-xs">
-                  <span className="min-w-0 text-neutral-600">
+                  <span className="min-w-0 text-gris-clair">
                     {item.product.name}
                     {item.selectedSize ? ` · ${item.selectedSize}` : ''}
                     {item.selectedColor ? ` · ${item.selectedColor}` : ''}
                     {' '}x{item.quantity}
                   </span>
-                  <span className="shrink-0 text-neutral-900">{formatPrice(item.product.price * item.quantity)}</span>
+                  <span className="shrink-0 text-creme">{formatPrice(item.product.price * item.quantity)}</span>
                 </div>
               ))}
               <div className="flex justify-between gap-4 pt-2 text-sm font-semibold">
@@ -359,7 +359,7 @@ export default function CartPage() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-[10px] font-medium uppercase tracking-[0.18em] text-neutral-500">Data pengiriman</h3>
+              <h3 className="text-[10px] font-medium uppercase tracking-[0.18em] text-gris-clair">Data pengiriman</h3>
               <label className="block">
                 <span className="sr-only">Nama lengkap</span>
                 <input
@@ -368,7 +368,7 @@ export default function CartPage() {
                   autoComplete="name"
                   value={form.shipping_name}
                   onChange={(event) => setForm({ ...form, shipping_name: event.target.value })}
-                  className="w-full border border-neutral-300 bg-white px-3 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-700 focus:outline-none"
+                  className="w-full border border-white/15 bg-noir px-3 py-3 text-sm text-creme placeholder:text-gris-clair/60 focus:border-or focus:outline-none"
                 />
               </label>
               <label className="block">
@@ -379,7 +379,7 @@ export default function CartPage() {
                   autoComplete="tel"
                   value={form.shipping_phone}
                   onChange={(event) => setForm({ ...form, shipping_phone: event.target.value })}
-                  className="w-full border border-neutral-300 bg-white px-3 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-700 focus:outline-none"
+                  className="w-full border border-white/15 bg-noir px-3 py-3 text-sm text-creme placeholder:text-gris-clair/60 focus:border-or focus:outline-none"
                 />
               </label>
               <label className="block">
@@ -390,13 +390,13 @@ export default function CartPage() {
                   autoComplete="street-address"
                   value={form.shipping_address}
                   onChange={(event) => setForm({ ...form, shipping_address: event.target.value })}
-                  className="w-full resize-none border border-neutral-300 bg-white px-3 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-700 focus:outline-none"
+                  className="w-full resize-none border border-white/15 bg-noir px-3 py-3 text-sm text-creme placeholder:text-gris-clair/60 focus:border-or focus:outline-none"
                 />
               </label>
             </div>
 
-            <fieldset className="mt-6 space-y-3 border-t border-neutral-200 pt-5">
-              <legend className="text-[10px] font-medium uppercase tracking-[0.18em] text-neutral-500">Metode pembayaran</legend>
+            <fieldset className="mt-6 space-y-3 border-t border-white/10 pt-5">
+              <legend className="text-[10px] font-medium uppercase tracking-[0.18em] text-gris-clair">Metode pembayaran</legend>
               <div className="space-y-2">
                 {PAYMENT_METHODS.map(({ id, label, detail, icon: Icon }) => (
                   <button
@@ -404,30 +404,30 @@ export default function CartPage() {
                     type="button"
                     onClick={() => setPaymentMethod(id)}
                     aria-pressed={paymentMethod === id}
-                    className={`flex w-full items-start gap-3 border p-3 text-left transition-colors ${paymentMethod === id ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-200 hover:border-neutral-500'}`}
+                    className={`flex w-full items-start gap-3 border p-3 text-left transition-colors ${paymentMethod === id ? 'border-or bg-or/10' : 'border-white/10 hover:border-or/40'}`}
                   >
-                    <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center ${paymentMethod === id ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-500'}`}><Icon size={15} /></span>
+                    <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center ${paymentMethod === id ? 'bg-or text-noir' : 'bg-noir text-gris-clair'}`}><Icon size={15} /></span>
                     <span className="min-w-0">
-                      <span className="block text-xs font-medium text-neutral-900">{label}</span>
-                      <span className="mt-1 block text-[10px] leading-4 text-neutral-500">{detail}</span>
+                      <span className="block text-xs font-medium text-creme">{label}</span>
+                      <span className="mt-1 block text-[10px] leading-4 text-gris-clair">{detail}</span>
                     </span>
-                    <span className={`ml-auto mt-2 h-3 w-3 shrink-0 rounded-full border ${paymentMethod === id ? 'border-neutral-900 bg-neutral-900 ring-2 ring-neutral-900/15' : 'border-neutral-400'}`} />
+                    <span className={`ml-auto mt-2 h-3 w-3 shrink-0 rounded-full border ${paymentMethod === id ? 'border-or bg-or ring-2 ring-or/20' : 'border-gris-clair'}`} />
                   </button>
                 ))}
               </div>
-              <p className="text-[10px] leading-4 text-neutral-500">Pembayaran dikonfirmasi manual oleh admin melalui WhatsApp. Tidak ada pembayaran otomatis yang diproses di situs ini.</p>
+              <p className="text-[10px] leading-4 text-gris-clair">Pembayaran dikonfirmasi manual oleh admin melalui WhatsApp. Tidak ada pembayaran otomatis yang diproses di situs ini.</p>
             </fieldset>
 
             <button
               type="button"
               onClick={orderViaWA}
               disabled={loading}
-              className="mt-6 flex w-full items-center justify-center gap-3 bg-neutral-950 py-4 text-sm font-medium text-white transition-colors hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-6 flex w-full items-center justify-center gap-3 bg-or py-4 text-sm font-medium text-noir transition-colors hover:bg-[#dfbf70] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <MessageCircle size={16} />
               {loading ? 'Menyimpan pesanan…' : 'Konfirmasi via WhatsApp'}
             </button>
-            <p className="mt-3 text-center text-[10px] leading-relaxed text-neutral-500">Admin kami akan mengonfirmasi ketersediaan produk dan detail pengiriman.</p>
+            <p className="mt-3 text-center text-[10px] leading-relaxed text-gris-clair">Admin kami akan mengonfirmasi ketersediaan produk dan detail pengiriman.</p>
           </section>
         </div>
       )}
