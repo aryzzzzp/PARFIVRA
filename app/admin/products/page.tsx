@@ -18,6 +18,8 @@ const EMPTY: ProductForm = {
   image_url: '',
   image_urls: [],
   product_type: 'perfume',
+  brand_name: 'Parfivra',
+  brand_origin: 'own',
   audience: 'unisex',
   category: 'Floral',
   sizes: [],
@@ -59,6 +61,8 @@ export default function AdminProducts() {
     setForm({
       name: p.name ?? '', description: p.description ?? '', price: p.price ?? 0,
       product_type: p.product_type ?? 'perfume',
+      brand_name: p.brand_name ?? (p.product_type === 'clothing' ? 'Clotch' : 'Parfivra'),
+      brand_origin: p.brand_origin ?? 'own',
       audience: p.audience ?? 'unisex',
       image_url: p.image_url ?? '', image_urls: p.image_urls?.length ? [...p.image_urls] : (p.image_url ? [p.image_url] : []),
       category: p.category ?? 'Floral', sizes: getProductSizes(p), stock: p.stock ?? 0,
@@ -171,6 +175,7 @@ export default function AdminProducts() {
     const payload = {
       ...form,
       name: form.name.trim(),
+      brand_name: form.brand_name.trim(),
       description: form.description.trim() || null,
       accord: form.accord.trim() || null,
       audience: form.product_type === 'clothing' ? form.audience ?? 'unisex' : 'unisex',
@@ -189,6 +194,7 @@ export default function AdminProducts() {
     }
 
     if (!payload.name) return toast.error('Nama produk wajib diisi.')
+    if (!payload.brand_name) return toast.error('Nama brand wajib diisi.')
     if (payload.product_type === 'clothing' && payload.sizes.length === 0) {
       return toast.error('Masukkan minimal satu ukuran pakaian, misalnya S, M, L, XL.')
     }
@@ -257,17 +263,21 @@ export default function AdminProducts() {
         <table className="w-full">
           <thead>
             <tr className="border-b border-or/10">
-              {['Nama', 'Jenis', 'Audiens', 'Kategori', 'Detail', 'Stok', 'Harga', 'Unggulan', 'Aksi'].map((h) => (
+              {['Nama', 'Brand', 'Asal brand', 'Jenis', 'Audiens', 'Kategori', 'Detail', 'Stok', 'Harga', 'Unggulan', 'Aksi'].map((h) => (
                 <th key={h} className="text-left px-6 py-3 text-[10px] tracking-widest uppercase text-gris-clair whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {products.length === 0 ? (
-              <tr><td colSpan={9} className="px-6 py-16 text-center text-gris-clair text-sm">Belum ada produk. Klik &quot;Tambah Produk&quot; untuk mulai.</td></tr>
+              <tr><td colSpan={11} className="px-6 py-16 text-center text-gris-clair text-sm">Belum ada produk. Klik &quot;Tambah Produk&quot; untuk mulai.</td></tr>
             ) : products.map((p) => (
               <tr key={p.id} className="border-b border-or/5 hover:bg-or/5 transition-colors">
                 <td className="px-6 py-4 font-display text-blanc">{p.name}</td>
+                <td className="px-6 py-4 text-xs text-creme">{p.brand_name}</td>
+                <td className="px-6 py-4 text-xs text-gris-clair">
+                  {p.brand_origin === 'international' ? 'Internasional' : p.brand_origin === 'local' ? 'Lokal' : 'Brand sendiri'}
+                </td>
                 <td className="px-6 py-4 text-xs uppercase tracking-wider text-or">{p.product_type === 'clothing' ? 'Pakaian' : 'Parfum'}</td>
                 <td className="px-6 py-4 text-xs uppercase tracking-wider text-gris-clair">{p.product_type === 'clothing' ? p.audience === 'men' ? 'Pria' : p.audience === 'women' ? 'Wanita' : 'Unisex' : '—'}</td>
                 <td className="px-6 py-4 text-xs text-gris-clair">{p.category}</td>
@@ -310,6 +320,9 @@ export default function AdminProducts() {
                     setForm({
                       ...form,
                       product_type: productType,
+                      brand_name: form.brand_name === 'Parfivra' || form.brand_name === 'Clotch'
+                        ? productType === 'clothing' ? 'Clotch' : 'Parfivra'
+                        : form.brand_name,
                       audience: productType === 'clothing' ? form.audience ?? 'unisex' : 'unisex',
                       category: productType === 'clothing' ? 'Atasan' : 'Floral',
                     })
@@ -336,6 +349,30 @@ export default function AdminProducts() {
                 </select>
                 <p className="mt-1 text-[10px] text-gris-clair">Produk tampil di tab sesuai audiens yang dipilih.</p>
               </div>}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[10px] tracking-widest uppercase text-gris-clair block mb-1.5">Nama Brand</label>
+                  <input
+                    type="text"
+                    value={form.brand_name}
+                    onChange={(event) => setForm({ ...form, brand_name: event.target.value })}
+                    className="input-dark"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] tracking-widest uppercase text-gris-clair block mb-1.5">Asal Brand</label>
+                  <select
+                    value={form.brand_origin}
+                    onChange={(event) => setForm({ ...form, brand_origin: event.target.value as Product['brand_origin'] })}
+                    className="input-dark"
+                  >
+                    <option value="international">Brand luar / internasional</option>
+                    <option value="local">Brand lokal</option>
+                    <option value="own">Brand sendiri</option>
+                  </select>
+                </div>
+              </div>
               {[
                 { label: 'Nama Produk', key: 'name', type: 'text' },
                 ...(form.product_type === 'perfume' ? [{ label: 'Accord (mis: Rose · Jasmine)', key: 'accord', type: 'text' }] : []),

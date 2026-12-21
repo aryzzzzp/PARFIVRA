@@ -167,8 +167,8 @@ export default function AccountDashboard({
               ) : wishlistProducts.length ? (
                 <div className="shop-account-wishlist-grid">
                   {wishlistProducts.map((product) => (
-                    <div key={product.id}>
-                      <ProductCard product={product} compact />
+                    <div key={product.id} className="shop-account-wishlist-item">
+                      <ProductCard product={product} compact catalogTile />
                       <WishlistToggle
                         productId={product.id}
                         returnTo="/account"

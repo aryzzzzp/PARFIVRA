@@ -47,6 +47,8 @@ create table public.products (
   price integer not null,
   image_url text,
   product_type text not null default 'perfume' check (product_type in ('perfume', 'clothing')),
+  brand_name text not null default 'Parfivra',
+  brand_origin text not null default 'own' check (brand_origin in ('international', 'local', 'own')),
   audience text not null default 'unisex' check (audience in ('men', 'women', 'unisex')),
   category text default 'Floral',
   sizes text[] not null default '{}',
@@ -152,7 +154,8 @@ begin
     v_order_items := v_order_items || jsonb_build_array(jsonb_build_object(
       'id', v_product.id, 'name', v_product.name, 'price', v_product.price,
       'quantity', v_quantity, 'size_ml', v_product.size_ml,
-      'size', v_selected_size, 'product_type', v_product.product_type
+      'size', v_selected_size, 'product_type', v_product.product_type,
+      'brand_name', v_product.brand_name, 'brand_origin', v_product.brand_origin
     ));
   end loop;
 
